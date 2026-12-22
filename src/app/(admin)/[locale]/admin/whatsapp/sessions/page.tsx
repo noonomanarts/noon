@@ -1,29 +1,12 @@
-import { readSessionUserId } from '@/lib/sessionToken';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getSessionUserById } from '@/lib/db/users';
-import { isLocale, type Locale } from '@/lib/locale';
-import AdminWhatsAppSessionsPageClient from '@/components/admin/AdminWhatsAppSessionsPageClient';
+import { isLocale } from '@/lib/locale';
 
+/** Sessions now live on the hub landing page; old links keep working. */
 export default async function AdminWhatsAppSessionsPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale: rawLocale } = await params;
-  const locale: Locale = isLocale(rawLocale) ? rawLocale : 'en';
-
-  const cookieStore = await cookies();
-  const sessionId = readSessionUserId(cookieStore);
-
-  if (!sessionId) {
-    redirect(`/${locale}/login`);
-  }
-
-  const user = await getSessionUserById(sessionId);
-  if (!user || user.role !== 'ADMIN') {
-    redirect(`/${locale}/account`);
-  }
-
-  return <AdminWhatsAppSessionsPageClient locale={locale} />;
+  const { locale } = await params;
+  redirect(`/${isLocale(locale) ? locale : 'en'}/admin/whatsapp`);
 }

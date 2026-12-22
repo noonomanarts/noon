@@ -125,7 +125,7 @@ export default function AdminWhatsAppTemplatesPageClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t.title}</h1>
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{t.title}</h2>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">{t.hint}</p>
       </div>
 

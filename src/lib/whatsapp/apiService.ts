@@ -4,7 +4,6 @@ import {
   defaultWhatsAppAdminSettings,
   getAdminSettingsByKey,
   type WhatsAppAdminSettings,
-  upsertAdminSettings,
 } from '@/lib/db/adminSettings';
 
 export type WhatsAppSessionStatus =
@@ -16,16 +15,6 @@ export type WhatsAppSessionStatus =
   | 'disconnected'
   | 'auth_failure'
   | 'error';
-
-export type WhatsAppSessionSnapshot = {
-  sessionId: string;
-  isPrimary: boolean;
-  status: WhatsAppSessionStatus;
-  qrCodeDataUrl: string | null;
-  previewType: 'qr' | 'screenshot' | null;
-  lastError: string | null;
-  updatedAt: string;
-};
 
 type WhatsAppSendDiagnostics = {
   sessionId: string;
@@ -138,53 +127,6 @@ async function requestJson(url: string, init: RequestInit): Promise<{ ok: boolea
   };
 }
 
-function parseExternalSessions(data: unknown): ExternalSession[] {
-  const nowIso = new Date().toISOString();
-  const rawList = Array.isArray(data)
-    ? data
-    : data && typeof data === 'object' && Array.isArray((data as { sessions?: unknown[] }).sessions)
-      ? (data as { sessions: unknown[] }).sessions
-      : data && typeof data === 'object' && Array.isArray((data as { data?: unknown[] }).data)
-        ? (data as { data: unknown[] }).data
-        : [];
-
-  const mapped = rawList
-    .map((raw) => {
-      if (!raw || typeof raw !== 'object') return null;
-      const row = raw as Record<string, unknown>;
-
-      const sessionId = sanitizeSessionId(
-        String(row.name ?? row.session ?? row.sessionName ?? row.id ?? row.key ?? '')
-      );
-      if (!sessionId) return null;
-
-      return {
-        sessionId,
-        status: toStatus(row.status ?? row.state),
-        qrCodeDataUrl: toQrDataUrl(
-          row.qr ?? row.qrcode ?? row.qrCode ?? row.qr_code ?? row.qrCodeDataUrl
-        ),
-        previewType: (toQrDataUrl(
-          row.qr ?? row.qrcode ?? row.qrCode ?? row.qr_code ?? row.qrCodeDataUrl
-        )
-          ? 'qr'
-          : null) as ExternalSession['previewType'],
-        lastError:
-          typeof row.lastError === 'string'
-            ? row.lastError
-            : typeof row.error === 'string'
-              ? row.error
-              : typeof row.reason === 'string'
-                ? row.reason
-                : null,
-        updatedAt: toIsoDate(row.updatedAt ?? row.updated_at ?? row.lastSeen ?? nowIso),
-      } satisfies ExternalSession;
-    })
-    .filter((item): item is ExternalSession => Boolean(item));
-
-  return mapped;
-}
-
 function parseSessionDetails(sessionId: string, data: unknown): ExternalSession {
   const nowIso = new Date().toISOString();
   const row = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
@@ -210,64 +152,6 @@ function parseSessionDetails(sessionId: string, data: unknown): ExternalSession 
             : null,
     updatedAt: toIsoDate(row.updatedAt ?? row.updated_at ?? row.lastSeen ?? nowIso),
   };
-}
-
-async function fetchWahaSessionScreenshot(
-  settings: WhatsAppAdminSettings,
-  sessionId: string,
-): Promise<string | null> {
-  const base = normalizeBaseUrl(settings.sendApiUrl);
-  const candidates = [
-    wahaUrl(base, `/api/screenshot?session=${encodeURIComponent(sessionId)}`),
-    wahaUrl(base, `/api/screenshot?name=${encodeURIComponent(sessionId)}`),
-    wahaUrl(base, `/api/screenshot?sessionName=${encodeURIComponent(sessionId)}`),
-    wahaUrl(base, '/api/screenshot'),
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      const response = await fetch(candidate, {
-        method: 'GET',
-        headers: {
-          ...buildHeaders(settings.apiCode),
-          Accept: 'image/png,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.7',
-        },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(20_000),
-      });
-
-      if (!response.ok) continue;
-
-      const contentType = (response.headers.get('content-type') || '').toLowerCase();
-      if (contentType.startsWith('image/')) {
-        const bytes = Buffer.from(await response.arrayBuffer());
-        if (bytes.length > 0) {
-          return `data:${contentType || 'image/png'};base64,${bytes.toString('base64')}`;
-        }
-        continue;
-      }
-
-      const text = await response.text();
-      if (!text) continue;
-
-      const asDataUrl = toQrDataUrl(text);
-      if (asDataUrl) return asDataUrl;
-
-      try {
-        const payload = JSON.parse(text) as Record<string, unknown>;
-        const parsed = toQrDataUrl(
-          payload.screenshot ?? payload.image ?? payload.data ?? payload.base64
-        );
-        if (parsed) return parsed;
-      } catch {
-        // no-op: not JSON
-      }
-    } catch {
-      // try next candidate
-    }
-  }
-
-  return null;
 }
 
 function wahaUrl(base: string, path: string): string {
@@ -296,98 +180,6 @@ async function fetchWahaSessionDetails(
   return parseSessionDetails(sessionId, result.data);
 }
 
-async function fetchWahaSessionQrCode(
-  settings: WhatsAppAdminSettings,
-  sessionId: string,
-): Promise<string | null> {
-  const base = normalizeBaseUrl(settings.sendApiUrl);
-  const response = await fetch(
-    wahaUrl(base, `/api/${encodeURIComponent(sessionId)}/auth/qr?format=image`),
-    {
-      method: 'GET',
-      headers: {
-        ...buildHeaders(settings.apiCode),
-        Accept: 'image/png',
-      },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(20_000),
-    }
-  );
-
-  if (!response.ok) return null;
-
-  const contentType = (response.headers.get('content-type') || '').toLowerCase();
-  if (contentType.startsWith('image/')) {
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length === 0) return null;
-    return `data:${contentType || 'image/png'};base64,${bytes.toString('base64')}`;
-  }
-
-  const text = await response.text();
-  if (!text) return null;
-
-  return toQrDataUrl(text);
-}
-
-async function fetchExternalSessions(settings: WhatsAppAdminSettings): Promise<ExternalSession[]> {
-  const base = normalizeBaseUrl(settings.sendApiUrl);
-  if (!base) return [];
-
-  const listResult = await requestJson(
-    wahaUrl(base, '/api/sessions/'),
-    {
-      method: 'GET',
-      headers: buildHeaders(settings.apiCode),
-    }
-  );
-
-  if (!listResult.ok) {
-    throw new Error(`Session list API failed with status ${listResult.status}`);
-  }
-
-  const baseSessions = parseExternalSessions(listResult.data);
-
-  const detailedSessions = await Promise.all(
-    baseSessions.map(async (session) => {
-      let detailed = session;
-
-      try {
-        detailed = await fetchWahaSessionDetails(settings, session.sessionId);
-      } catch {
-        detailed = session;
-      }
-
-      if (detailed.status === 'ready' || detailed.status === 'authenticated') {
-        const screenshot = await fetchWahaSessionScreenshot(settings, session.sessionId).catch(() => null);
-        if (screenshot) {
-          detailed = {
-            ...detailed,
-            qrCodeDataUrl: screenshot,
-            previewType: 'screenshot',
-          };
-          return detailed;
-        }
-      }
-
-      if (!detailed.qrCodeDataUrl) {
-        const qr = await fetchWahaSessionQrCode(settings, session.sessionId).catch(() => null);
-        if (qr) {
-          detailed = {
-            ...detailed,
-            qrCodeDataUrl: qr,
-            previewType: 'qr',
-            status: detailed.status === 'not_initialized' ? 'qr' : detailed.status,
-          };
-        }
-      }
-
-      return detailed;
-    })
-  );
-
-  return detailedSessions;
-}
-
 function phoneToChatId(phone: string): string | null {
   let digits = phone.replace(/\D/g, '');
   if (!digits) return null;
@@ -402,66 +194,6 @@ function phoneToChatId(phone: string): string | null {
 
   if (digits.length < 8) return null;
   return `${digits}@c.us`;
-}
-
-export async function listWhatsAppSessions(): Promise<{
-  sessions: WhatsAppSessionSnapshot[];
-  primarySessionId: string;
-}> {
-  const settings = await readWhatsAppSettings();
-  const sessions = await fetchExternalSessions(settings);
-
-  return {
-    sessions: sessions.map((session) => ({
-      sessionId: session.sessionId,
-      isPrimary: session.sessionId === settings.activeSession,
-      status: session.status,
-      qrCodeDataUrl: session.qrCodeDataUrl,
-      previewType: session.previewType,
-      lastError: session.lastError,
-      updatedAt: session.updatedAt,
-    })),
-    primarySessionId: settings.activeSession,
-  };
-}
-
-export async function addWhatsAppSession(rawId: string): Promise<void> {
-  const sessionId = sanitizeSessionId(rawId);
-  if (!sessionId) throw new Error('Invalid session ID.');
-
-  const settings = await readWhatsAppSettings();
-  const base = normalizeBaseUrl(settings.sendApiUrl);
-  if (!base) throw new Error('WhatsApp API URL is not configured.');
-
-  const result = await requestJson(
-    wahaUrl(base, '/api/sessions/'),
-    {
-      method: 'POST',
-      headers: buildHeaders(settings.apiCode),
-      body: JSON.stringify({
-        name: sessionId,
-        start: true,
-      }),
-    }
-  );
-
-  if (!result.ok) {
-    throw new Error((result.text || `Failed to create WAHA session (${result.status})`).slice(0, 300));
-  }
-}
-
-export async function setPrimaryWhatsAppSession(rawId: string): Promise<void> {
-  const sessionId = sanitizeSessionId(rawId);
-  if (!sessionId) throw new Error('Invalid session ID.');
-
-  const settings = await readWhatsAppSettings();
-  await upsertAdminSettings({
-    key: 'whatsapp',
-    value: {
-      ...settings,
-      activeSession: sessionId,
-    },
-  });
 }
 
 export async function restartWhatsAppSession(rawId: string): Promise<void> {
@@ -484,24 +216,6 @@ export async function restartWhatsAppSession(rawId: string): Promise<void> {
   if (!result.ok) {
     throw new Error((result.text || `Failed to restart WAHA session (${result.status})`).slice(0, 300));
   }
-}
-
-function buildSendUrlCandidates(sendApiUrl: string): string[] {
-  const normalized = normalizeBaseUrl(sendApiUrl);
-  if (!normalized) return [];
-
-  if (/send(text|message)?$/i.test(normalized)) {
-    return [normalized, `${normalized}/`];
-  }
-
-  return Array.from(new Set([
-    normalized,
-    `${normalized}/api/sendText`,
-    `${normalized}/sendText`,
-    `${normalized}/api/messages/sendText`,
-    `${normalized}/api/messages/text`,
-    `${normalized}/api/chats/sendText`,
-  ]));
 }
 
 /**

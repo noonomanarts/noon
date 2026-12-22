@@ -1,12 +1,9 @@
 'use client';
 
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FiAtSign,
   FiCheckCircle,
-  FiExternalLink,
   FiFile,
   FiFilm,
   FiImage,
@@ -177,8 +174,6 @@ export default function AdminWhatsAppPageClient({
 
   const t = {
     title: isArabic ? 'إرسال رسائل واتساب' : 'WhatsApp Broadcast',
-    manageSessions: isArabic ? 'إدارة السشنات' : 'Manage Sessions',
-    manageTemplates: isArabic ? 'قوالب الرسائل' : 'Message Templates',
     tabUsers: isArabic ? 'المستخدمون' : 'Users',
     tabContacts: isArabic ? 'جهات اتصال واتساب' : 'WhatsApp Contacts',
     tabCustom: isArabic ? 'قائمة أرقام' : 'Custom List',
@@ -921,25 +916,8 @@ export default function AdminWhatsAppPageClient({
 
   return (
     <div className="space-y-6" dir={isArabic ? 'rtl' : 'ltr'}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t.title}</h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/${locale}/admin/whatsapp/sessions`}
-            className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <FiExternalLink className="size-4" />
-            {t.manageSessions}
-          </Link>
-          <Link
-            href={`/${locale}/admin/whatsapp/templates`}
-            className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            <FiAtSign className="size-4" />
-            {t.manageTemplates}
-          </Link>
-        </div>
-      </div>
+      {/* The hub layout owns the page title and the links to sessions and templates. */}
+      <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{t.title}</h2>
 
       {error ? (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
