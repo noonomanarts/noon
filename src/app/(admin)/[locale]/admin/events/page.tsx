@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import { useState, useEffect, useCallback, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -176,9 +177,10 @@ export default function AdminEventsPage() {
             {t.title}
           </h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => fetchEvents()}
+            aria-label={t.refresh}
             disabled={isLoading}
             className="flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-all hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
@@ -190,15 +192,14 @@ export default function AdminEventsPage() {
             className="flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-all hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
             <MdAdd className="h-4 w-4" />
-            <span className="hidden sm:inline">{t.giftAddons}</span>
+            <span>{t.giftAddons}</span>
           </button>
           <button
             onClick={() => router.push(`/${locale}/admin/events/new`)}
             className="flex items-center gap-1.5 rounded-xl bg-coral px-3 py-2 text-sm font-medium text-white transition-all hover:bg-coral-dark"
           >
             <MdAdd className="h-4 w-4" />
-            <span className="hidden sm:inline">{t.newEvent}</span>
-            <span className="sm:hidden">New</span>
+            <span>{t.newEvent}</span>
           </button>
         </div>
       </div>
@@ -206,22 +207,22 @@ export default function AdminEventsPage() {
       {/* Filters */}
       <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:flex-row">
         <div className="relative flex-1">
-          <MdSearch className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+          <MdSearch className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.search}
-            className="w-full rounded-xl border border-zinc-300 bg-transparent py-2 pl-10 pr-4 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
+            className="w-full rounded-xl border border-zinc-300 bg-transparent py-2 ps-10 pe-4 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
           />
         </div>
         <div className="flex gap-3">
-          <div className="relative">
-            <MdFilterList className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+          <div className="relative min-w-0 flex-1 sm:flex-none">
+            <MdFilterList className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="appearance-none rounded-xl border border-zinc-300 bg-transparent py-2 pl-10 pr-8 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
+              className="w-full appearance-none rounded-xl border border-zinc-300 bg-transparent py-2 ps-10 pe-8 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
             >
               <option value="all">{t.allStatuses}</option>
               {Object.entries(statusLabels).map(([value, label]) => (
@@ -231,12 +232,12 @@ export default function AdminEventsPage() {
               ))}
             </select>
           </div>
-          <div className="relative">
-            <HiOutlineCalendar className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+          <div className="relative min-w-0 flex-1 sm:flex-none">
+            <HiOutlineCalendar className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="appearance-none rounded-xl border border-zinc-300 bg-transparent py-2 pl-10 pr-8 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
+              className="w-full appearance-none rounded-xl border border-zinc-300 bg-transparent py-2 ps-10 pe-8 text-zinc-900 transition-all focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/20 dark:border-zinc-700 dark:text-white"
             >
               <option value="all">{t.allTypes}</option>
               {Object.entries(eventTypeLabels).map(([value, label]) => (
@@ -266,12 +267,12 @@ export default function AdminEventsPage() {
               <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
                 <tr>
                   <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{t.contact}</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:table-cell">Type</th>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Status</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{isAr ? 'النوع' : 'Type'}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{isAr ? 'الحالة' : 'Status'}</th>
                   <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{t.date}</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 md:table-cell">{t.time}</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 lg:table-cell">{t.participants}</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:table-cell">{t.amount}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-md:hidden">{t.time}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-lg:hidden">{t.participants}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{t.amount}</th>
                   <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{t.actions}</th>
                 </tr>
               </thead>
@@ -291,7 +292,7 @@ export default function AdminEventsPage() {
                           <p className="text-xs text-zinc-500 dark:text-zinc-400">{event.email}</p>
                         </div>
                       </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">
+                      <td className="px-3 py-3">
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{isAr ? typeLabel.ar : typeLabel.en}</span>
                       </td>
                       <td className="px-3 py-3">
@@ -302,15 +303,15 @@ export default function AdminEventsPage() {
                       <td className="px-3 py-3">
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{formatDate(event.selectedDate)}</span>
                       </td>
-                      <td className="hidden px-3 py-3 md:table-cell">
+                      <td className="px-3 py-3 sm:max-md:hidden">
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{event.selectedTime || '—'}</span>
                       </td>
-                      <td className="hidden px-3 py-3 lg:table-cell">
+                      <td className="px-3 py-3 sm:max-lg:hidden">
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{event.numberOfParticipants || '—'}</span>
                       </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">
+                      <td className="px-3 py-3">
                         <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                          {event.totalAmount ? `${event.totalAmount} ${event.currency}` : '—'}
+                          {event.totalAmount ? formatAmountWithCurrency(event.totalAmount, event.currency, { locale }) : '—'}
                         </span>
                       </td>
                       <td className="px-3 py-3">

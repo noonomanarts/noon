@@ -509,6 +509,10 @@ body {
     --admin-text: #18181b;
     --admin-muted: #71717a;
     --admin-accent: #0f766e;
+    --admin-accent-solid: #0f766e;
+    --admin-accent-solid-hover: #115e59;
+    /* One accent across the panel: pages that use the brand teal follow it. */
+    --noon-teal: var(--admin-accent);
     background: var(--admin-bg);
     color: var(--admin-text);
   }
@@ -555,8 +559,23 @@ body {
     line-height: 1.25 !important;
   }
 
-  .admin-panel :is(p, span, a, button, label, th, td) {
-    overflow-wrap: anywhere;
+  /* Long words may wrap, but only when a whole word cannot fit: "anywhere"
+     lets tables squeeze a column until text breaks letter by letter. */
+  .admin-panel :is(p, span, a, label, th, td, dd, dt, li) {
+    overflow-wrap: break-word;
+  }
+
+  .admin-panel button {
+    overflow-wrap: normal;
+  }
+
+  .admin-panel td :is(button, a[class*="border"], a[class*="bg-"]) {
+    white-space: nowrap;
+  }
+
+  /* Avatars stay round next to long names. */
+  .admin-panel .rounded-full:is(.size-8, .size-9, .size-10, .size-11, .size-12, .h-8.w-8, .h-9.w-9, .h-10.w-10, .h-12.w-12) {
+    flex-shrink: 0;
   }
 
   .admin-panel :is(button, a, input, select, textarea) {
@@ -577,10 +596,25 @@ body {
   .admin-panel .noon-btn-teal,
   .admin-panel .noon-btn-coral,
   .admin-panel .noon-btn-purple,
-  .admin-panel .noon-btn-yellow {
-    background: var(--admin-accent) !important;
+  .admin-panel .noon-btn-yellow,
+  .admin-panel :is(button, a, label, [role="button"], [aria-current="page"]):is(
+    .bg-black, .bg-zinc-900, .bg-zinc-950, .bg-coral,
+    .bg-emerald-500, .bg-emerald-600, .bg-green-600, .bg-cyan-600, .bg-purple-600,
+    .bg-teal-600, .bg-teal-700, [class~="bg-[color:var(--noon-teal)]"]
+  ) {
+    background: var(--admin-accent-solid) !important;
+    border-color: var(--admin-accent-solid) !important;
     color: #ffffff !important;
     box-shadow: none !important;
+  }
+
+  .admin-panel :is(.noon-btn-teal, .noon-btn-coral, .noon-btn-purple, .noon-btn-yellow):hover:not(:disabled),
+  .admin-panel :is(button, a, label, [role="button"], [aria-current="page"]):is(
+    .bg-black, .bg-zinc-900, .bg-zinc-950, .bg-coral,
+    .bg-emerald-500, .bg-emerald-600, .bg-green-600, .bg-cyan-600, .bg-purple-600,
+    .bg-teal-600, .bg-teal-700, [class~="bg-[color:var(--noon-teal)]"]
+  ):hover:not(:disabled) {
+    background: var(--admin-accent-solid-hover) !important;
   }
 
   /* Text-like fields only: checkboxes, radios, ranges, colour and file pickers
@@ -707,6 +741,11 @@ body {
     border-spacing: 0;
   }
 
+  /* Receipts and other narrow tables keep the width of their container. */
+  .admin-panel table:is(.table-plain, .table-compact) {
+    min-width: 0;
+  }
+
   .admin-panel thead {
     background-color: var(--admin-surface-muted) !important;
   }
@@ -722,6 +761,36 @@ body {
   .admin-panel th {
     border-bottom: 1px solid var(--admin-border);
     text-align: start;
+  }
+
+  /* Follow the reading direction, so Arabic headings sit above their values. */
+  .admin-panel .text-left {
+    text-align: start !important;
+  }
+
+  .admin-panel .text-right {
+    text-align: end !important;
+  }
+
+  /* A label wraps its caption and field; inline labels made them overlap. */
+  .admin-panel label:is(.space-y-1, .space-y-2) {
+    display: block;
+  }
+
+  .admin-panel label > input[type="color"] {
+    display: block;
+  }
+
+  /* Phone numbers, emails and links always read left to right. */
+  [dir="rtl"] .admin-panel input:is([type="tel"], [type="email"], [type="url"]),
+  .admin-panel[dir="rtl"] input:is([type="tel"], [type="email"], [type="url"]) {
+    direction: ltr;
+    text-align: right;
+  }
+
+  /* Tighter columns let wide tables fit a laptop without scrolling. */
+  .admin-panel :is(th, td).px-4 {
+    padding-inline: 0.75rem !important;
   }
 
   .admin-panel td {
@@ -806,8 +875,95 @@ body {
       padding: 1rem !important;
     }
 
+    /* Tables read as cards on phones: one card per row, one line per column.
+       AdminTableLabels copies each column heading into data-label.
+       Opt out with .table-plain (receipts, tables with their own layout). */
     .admin-panel table {
-      min-width: 640px;
+      min-width: 0 !important;
+    }
+
+    .admin-panel table:not(.table-plain),
+    .admin-panel table:not(.table-plain) > tbody {
+      display: block;
+    }
+
+    .admin-panel table:not(.table-plain) > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr {
+      display: block;
+      padding: 0.75rem 1rem;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr:not(:last-child) {
+      border-bottom: 1px solid var(--admin-border);
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td:not(.hidden) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 1rem;
+      width: auto;
+      max-width: none;
+      border: 0 !important;
+      padding: 0.3rem 0 !important;
+      text-align: end !important;
+      white-space: normal;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td:not(.hidden)[data-label]::before {
+      content: attr(data-label);
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      max-width: 9rem;
+      color: var(--admin-muted);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-align: start;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td:not(.hidden, :first-child, [colspan]) > * {
+      grid-column: 2;
+      justify-self: end;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td .whitespace-nowrap:not(button, a, .rounded-full) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    /* The first cell names the row, so it is the card's title. */
+    .admin-panel table:not(.table-plain) > tbody > tr > td:first-child:not([colspan]) {
+      display: block;
+      padding-bottom: 0.5rem !important;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-align: start !important;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td:first-child::before {
+      content: none !important;
+    }
+
+    .admin-panel table:not(.table-plain) > tbody > tr > td[colspan] {
+      display: block;
+      text-align: center !important;
+    }
+
+    .admin-panel table:not(.table-plain) td :is(button, a[class*="border"], a[class*="bg-"]) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.25rem;
     }
   }
 }

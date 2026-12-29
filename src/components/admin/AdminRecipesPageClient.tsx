@@ -1,5 +1,6 @@
 'use client';
 
+import { adminLabel } from '@/lib/adminLabels';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -807,7 +808,7 @@ export default function AdminRecipesPageClient({ locale }: { locale: Locale }) {
                                     <td className="py-2 pe-3 font-medium text-zinc-700 dark:text-zinc-300">{booking.booking_number}</td>
                                     <td className="py-2 pe-3 text-zinc-600 dark:text-zinc-300">{booking.customer_name}</td>
                                     <td className="py-2 pe-3 text-zinc-600 dark:text-zinc-300">{booking.number_of_participants}</td>
-                                    <td className="py-2 pe-3 text-zinc-600 dark:text-zinc-300">{booking.status}</td>
+                                    <td className="py-2 pe-3 text-zinc-600 dark:text-zinc-300">{adminLabel(booking.status, locale)}</td>
                                     <td className="py-2 text-zinc-500 dark:text-zinc-400">
                                       {new Date(booking.created_at).toLocaleDateString(isArabic ? 'ar-OM-u-nu-latn' : 'en-OM', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Muscat' })}
                                     </td>

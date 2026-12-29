@@ -44,7 +44,7 @@ export default function AdminWhatsAppTemplatesPageClient({
   const labels = useMemo<Record<WhatsAppTransactionTemplateKey, { en: string; ar: string }>>(
     () => ({
       login_success: { en: 'Login success', ar: 'نجاح تسجيل الدخول' },
-      class_booking_paid: { en: 'Class booking paid', ar: 'دفع حجز كلاس' },
+      class_booking_paid: { en: 'Class booking paid', ar: 'دفع حجز ورشة' },
       class_reminder: { en: 'Workshop reminder', ar: 'تذكير الورشة' },
       class_review_request: { en: 'Workshop review request', ar: 'طلب تقييم الورشة' },
       class_repeat_available: { en: 'Repeat request available again', ar: 'توفر الورشة المطلوبة مجدداً' },
@@ -61,8 +61,8 @@ export default function AdminWhatsAppTemplatesPageClient({
       withdrawal_request_rejected: { en: 'Withdrawal rejected', ar: 'رفض السحب' },
       wallet_admin_credit: { en: 'Admin wallet credit', ar: 'إضافة رصيد بواسطة الإدارة' },
       wallet_admin_deduct: { en: 'Admin wallet deduction', ar: 'خصم رصيد بواسطة الإدارة' },
-      class_booking_cancelled: { en: 'Class booking cancelled', ar: 'إلغاء حجز الكلاس' },
-      class_cancelled_by_admin: { en: 'Class cancelled by admin', ar: 'إلغاء الكلاس من قبل الإدارة' },
+      class_booking_cancelled: { en: 'Class booking cancelled', ar: 'إلغاء حجز الورشة' },
+      class_cancelled_by_admin: { en: 'Class cancelled by admin', ar: 'إلغاء الورشة من قبل الإدارة' },
       event_booking_cancelled: { en: 'Event booking cancelled', ar: 'إلغاء حجز الفعالية' },
       shop_order_shipped: { en: 'Shop order shipped', ar: 'شحن طلب المتجر' },
       shop_order_delivered: { en: 'Shop order delivered', ar: 'تسليم طلب المتجر' },

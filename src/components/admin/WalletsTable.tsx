@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import Image from 'next/image';
+import AvatarImage from '@/components/admin/AvatarImage';
 import { FiUsers, FiDollarSign, FiTrendingDown, FiCheck, FiArrowRight, FiX, FiLoader, FiMoreVertical, FiTrendingUp } from 'react-icons/fi';
 import type { Locale } from '@/lib/locale';
 import type { Wallet, WalletTransaction } from '@/lib/db/types';
@@ -552,46 +552,46 @@ export function WalletsTable({ wallets: initialWallets, locale }: WalletsTablePr
       )}
       {/* Statistics Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 mb-4">
-        <div className="bg-gradient-to-r from-coral to-coral-light rounded-xl p-3 text-white">
-          <p className="text-white/85 text-[10px] font-bold uppercase tracking-[0.08em]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             {locale === "ar" ? "المحافظ" : "Wallets"}
           </p>
-          <p className="mt-1 text-xl font-black">{stats.totalWallets}</p>
+          <p className="mt-1 text-xl font-bold">{stats.totalWallets}</p>
         </div>
 
-        <div className="bg-gradient-to-r from-teal to-teal-light rounded-xl p-3 text-white">
-          <p className="text-white/85 text-[10px] font-bold uppercase tracking-[0.08em]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             {locale === "ar" ? "رصيد الدفع" : "Pay Balance"}
           </p>
-          <p className="mt-1 text-xl font-black">{formatAmountWithCurrency(stats.totalBalance, 'OMR')}</p>
+          <p className="mt-1 text-xl font-bold">{formatAmountWithCurrency(stats.totalBalance, 'OMR', { locale })}</p>
         </div>
 
-        <div className="bg-gradient-to-r from-purple to-purple-dark rounded-xl p-3 text-white">
-          <p className="text-white/85 text-[10px] font-bold uppercase tracking-[0.08em]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             {locale === "ar" ? "قابل للسحب" : "Withdrawable"}
           </p>
-          <p className="mt-1 text-xl font-black">{formatAmountWithCurrency(stats.totalAvailable, 'OMR')}</p>
+          <p className="mt-1 text-xl font-bold">{formatAmountWithCurrency(stats.totalAvailable, 'OMR', { locale })}</p>
         </div>
 
-        <div className="bg-gradient-to-r from-yellow to-yellow-light rounded-xl p-3 text-zinc-900">
-          <p className="text-zinc-800/80 text-[10px] font-bold uppercase tracking-[0.08em]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             {locale === "ar" ? "محجوز" : "Blocked"}
           </p>
-          <p className="mt-1 text-xl font-black">{formatAmountWithCurrency(stats.totalBlocked, 'OMR')}</p>
+          <p className="mt-1 text-xl font-bold">{formatAmountWithCurrency(stats.totalBlocked, 'OMR', { locale })}</p>
         </div>
 
-        <div className="bg-gradient-to-r from-teal to-purple rounded-xl p-3 text-white">
-          <p className="text-white/85 text-[10px] font-bold uppercase tracking-[0.08em]">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             {locale === "ar" ? "مع رصيد سحب" : "Cash-Out"}
           </p>
-          <p className="mt-1 text-xl font-black">{stats.walletsWithAvailable} / {stats.walletsWithBalance}</p>
+          <p className="mt-1 text-xl font-bold">{stats.walletsWithAvailable} / {stats.walletsWithBalance}</p>
         </div>
       </div>
 
       {/* Filters and Search */}
       <div className="bg-white dark:bg-zinc-900 rounded-lg shadow p-4 mb-4">
         <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-          <div className="flex-1 max-w-md">
+          <div className="w-full flex-1 md:max-w-md">
             <input
               type="text"
               placeholder={locale === "ar" ? "البحث في المحافظ..." : "Search wallets..."}
@@ -601,7 +601,7 @@ export function WalletsTable({ wallets: initialWallets, locale }: WalletsTablePr
             />
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex w-full gap-2 md:w-auto">
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as 'all' | 'has-balance' | 'has-available' | 'pending-withdrawals')}
@@ -625,7 +625,7 @@ export function WalletsTable({ wallets: initialWallets, locale }: WalletsTablePr
         </div>
 
         <div className="relative overflow-x-auto overflow-y-visible">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-zinc-700">
+          <table className="table-plain min-w-full divide-y divide-gray-200 dark:divide-zinc-700">
             <thead className="bg-gray-50 dark:bg-zinc-800">
               <tr>
                 <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-zinc-300 uppercase tracking-wider">
@@ -681,9 +681,9 @@ export function WalletsTable({ wallets: initialWallets, locale }: WalletsTablePr
                     <div className="flex items-center gap-2">
                       <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
                         {wallet.user_profile_image ? (
-                          <Image
+                          <AvatarImage
                             src={wallet.user_profile_image}
-                            alt={wallet.user_full_name}
+                            name={wallet.user_full_name}
                             fill
                             sizes="32px"
                             className="object-cover"

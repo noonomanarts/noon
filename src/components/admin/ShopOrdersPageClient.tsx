@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import AvatarImage from '@/components/admin/AvatarImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@/lib/locale';
@@ -223,8 +223,7 @@ export default function ShopOrdersPageClient({ locale }: { locale: Locale }) {
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-[color:var(--noon-teal)] px-4 text-sm font-semibold text-white hover:bg-[color:var(--noon-teal-strong)]"
         >
           <span aria-hidden="true">+</span>
-          <span className="hidden sm:inline">{t.newOrder}</span>
-          <span className="sm:hidden">{isArabic ? 'طلب' : 'New'}</span>
+          <span>{t.newOrder}</span>
         </Link>
       </div>
 
@@ -287,8 +286,8 @@ export default function ShopOrdersPageClient({ locale }: { locale: Locale }) {
                     </div>
                     <p className="mt-2 truncate text-xs text-zinc-500 dark:text-zinc-400">{getProductsSummary(order)}</p>
                     <div className="mt-2 flex items-center justify-between gap-3 text-xs">
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-100" dir="ltr">
-                        {formatAmountWithCurrency(order.total_amount, order.currency)}
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {formatAmountWithCurrency(order.total_amount, order.currency, { locale })}
                       </span>
                       <span className="text-zinc-500 dark:text-zinc-400">{formatOrderDate(order.created_at)}</span>
                     </div>
@@ -319,9 +318,9 @@ export default function ShopOrdersPageClient({ locale }: { locale: Locale }) {
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-2.5 text-zinc-700 dark:text-zinc-300">
                           {order.user_profile_image ? (
-                            <Image
+                            <AvatarImage
                               src={order.user_profile_image}
-                              alt=""
+                              name={order.user_full_name}
                               width={28}
                               height={28}
                               className="size-7 shrink-0 rounded-full object-cover"
@@ -340,11 +339,11 @@ export default function ShopOrdersPageClient({ locale }: { locale: Locale }) {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <span className="block font-semibold text-zinc-900 dark:text-zinc-100" dir="ltr">
-                          {formatAmountWithCurrency(order.total_amount, order.currency)}
+                        <span className="block font-semibold text-zinc-900 dark:text-zinc-100">
+                          {formatAmountWithCurrency(order.total_amount, order.currency, { locale })}
                         </span>
                         <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                          {t.shipping}: {formatAmountWithCurrency(order.shipping_fee, order.currency)}
+                          {t.shipping}: {formatAmountWithCurrency(order.shipping_fee, order.currency, { locale })}
                         </span>
                       </td>
                       <td className="px-4 py-3">

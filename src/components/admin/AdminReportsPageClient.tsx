@@ -78,7 +78,7 @@ export default function AdminReportsPageClient({
     participantsThisWeek: isArabic ? 'الحضور هذا الأسبوع' : 'Attendees This Week',
     participantsThisMonth: isArabic ? 'الحضور هذا الشهر' : 'Attendees This Month',
     workshopsThisMonth: isArabic ? 'ورش أُقيمت هذا الشهر' : 'Workshops Held This Month',
-    revenueThisMonth: isArabic ? 'إيراد الورش هذا الشهر' : 'Workshop Revenue This Month',
+    revenueThisMonth: isArabic ? 'إيراد الورش هذا الشهر' : 'Revenue This Month',
     totalParticipants: isArabic ? 'إجمالي الحضور (كل الفترات)' : 'Total Attendees (all time)',
     totalWorkshops: isArabic ? 'إجمالي الورش المقامة' : 'Total Workshops Held',
     attendanceTrends: isArabic ? 'اتجاهات الحضور' : 'Attendance Trends',
@@ -156,7 +156,7 @@ export default function AdminReportsPageClient({
     },
     {
       label: t.revenueThisMonth,
-      value: formatAmountWithCurrency(data.summary.revenueThisMonth, data.summary.currency),
+      value: formatAmountWithCurrency(data.summary.revenueThisMonth, data.summary.currency, { locale }),
       icon: <FiTrendingUp className="size-4" />,
       badge: null,
     },
@@ -187,7 +187,7 @@ export default function AdminReportsPageClient({
   );
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">{t.title}</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t.subtitle}</p>
@@ -333,7 +333,7 @@ export default function AdminReportsPageClient({
                         {formatPlainNumber(workshop.participants)} <span className="text-[10px] font-medium text-zinc-400">{t.participants}</span>
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {formatAmountWithCurrency(workshop.revenue, data.summary.currency)}
+                        {formatAmountWithCurrency(workshop.revenue, data.summary.currency, { locale })}
                       </p>
                     </div>
                   </Link>

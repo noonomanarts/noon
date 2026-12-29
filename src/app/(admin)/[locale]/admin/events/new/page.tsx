@@ -584,7 +584,7 @@ export default function AdminNewEventPage({
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{t.giftAddOns}</span>
               <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t.giftsTotalLabel}: {formatAmountWithCurrency(giftsComputedTotal, "OMR")}
+                {t.giftsTotalLabel}: {formatAmountWithCurrency(giftsComputedTotal, "OMR", { locale })}
               </span>
             </div>
             <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">{t.giftAddOnsHint}</p>
@@ -634,7 +634,7 @@ export default function AdminNewEventPage({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{name}</span>
                             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                              {formatAmountWithCurrency(gift.unitPrice, "OMR")} / {isAr ? "للشخص" : "per person"}
+                              {formatAmountWithCurrency(gift.unitPrice, "OMR", { locale })} / {isAr ? "للشخص" : "per person"}
                             </span>
                           </div>
                         </div>
@@ -667,7 +667,7 @@ export default function AdminNewEventPage({
                           </label>
                           {selectedScope === "ALL_PARTICIPANTS" ? (
                             <span className="ms-auto text-zinc-600 dark:text-zinc-400">
-                              {formatAmountWithCurrency(giftLineTotal, "OMR")}
+                              {formatAmountWithCurrency(giftLineTotal, "OMR", { locale })}
                             </span>
                           ) : (
                             <span className="ms-auto text-zinc-500 dark:text-zinc-400">
@@ -688,7 +688,7 @@ export default function AdminNewEventPage({
             <input
               type="text"
               readOnly
-              value={calculatedFinalAmount !== null ? formatAmountWithCurrency(calculatedFinalAmount, "OMR") : ""}
+              value={calculatedFinalAmount !== null ? formatAmountWithCurrency(calculatedFinalAmount, "OMR", { locale }) : ""}
               className="mt-1 w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100"
             />
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t.finalAmountHint}</p>
@@ -714,7 +714,7 @@ export default function AdminNewEventPage({
               step="0.001"
               value={form.giftsManualAmount}
               onChange={(e) => setForm((prev) => ({ ...prev, giftsManualAmount: e.target.value }))}
-              placeholder={formatAmountWithCurrency(giftsComputedTotal, "OMR")}
+              placeholder={formatAmountWithCurrency(giftsComputedTotal, "OMR", { locale })}
               className="mt-1 w-full rounded-xl border border-zinc-300 bg-transparent px-3 py-2 text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
             />
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t.giftsManualHint}</p>

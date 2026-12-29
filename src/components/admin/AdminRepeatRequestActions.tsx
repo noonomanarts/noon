@@ -40,7 +40,7 @@ export default function AdminRepeatRequestActions({
 
   const t = {
     messageRequesters: isArabic ? 'إرسال رسالة للمهتمين' : 'Message Requesters',
-    renewClass: isArabic ? 'رينيو الورشة' : 'Renew Class',
+    renewClass: isArabic ? 'تجديد الورشة' : 'Renew Class',
     modalTitle: isArabic ? 'إرسال تحديث لطلبة إعادة الورشة' : 'Send Repeat Request Update',
     pendingCount: isArabic ? 'الطلبات المعلقة' : 'Pending Requests',
     requesters: isArabic ? 'عدد المستلمين' : 'Recipients',
@@ -107,7 +107,7 @@ export default function AdminRepeatRequestActions({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 xl:w-[12.5rem] xl:flex-col xl:items-stretch">
+      <div className="flex flex-wrap gap-2 2xl:flex-col 2xl:items-stretch">
         <button
           type="button"
           onClick={() => setOpen(true)}

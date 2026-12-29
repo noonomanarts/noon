@@ -85,7 +85,7 @@ export default function AdminContactMessagesPageClient({
         <div className="grid gap-6 xl:grid-cols-[1.1fr_1fr]">
           <div className="overflow-hidden rounded-2xl border border-zinc-200/70 bg-white dark:border-zinc-800/70 dark:bg-zinc-900">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="table-compact w-full text-left text-sm">
                 <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50">
                   <tr>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{t.name}</th>
@@ -149,7 +149,7 @@ export default function AdminContactMessagesPageClient({
                   </p>
                   <p className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                     <FiPhone className="size-4" />
-                    <span>{selectedMessage.phone || '-'}</span>
+                    <span dir="ltr">{selectedMessage.phone || '-'}</span>
                   </p>
                   <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{selectedMessage.subject}</p>
                   <p className="whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{selectedMessage.message}</p>

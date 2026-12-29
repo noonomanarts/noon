@@ -127,7 +127,7 @@ export default function PrintSaleReceiptClient({ locale, sale }: Props) {
         </div>
 
         {/* Items */}
-        <table className="mb-4 w-full text-xs">
+        <table className="table-plain mb-4 w-full text-xs">
           <thead className="border-b border-zinc-300">
             <tr>
               <th className="py-1 text-start">{t.item}</th>
@@ -152,17 +152,17 @@ export default function PrintSaleReceiptClient({ locale, sale }: Props) {
         <div className="mb-4 border-t border-zinc-300 pt-2 text-xs">
           <div className="flex justify-between">
             <span>{t.subtotal}</span>
-            <span>{subtotal.toFixed(3)} OMR</span>
+            <span>{subtotal.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
           </div>
           {sale.discount_amount > 0 && (
             <div className="flex justify-between text-red-600">
               <span>{t.discount}</span>
-              <span>-{sale.discount_amount.toFixed(3)} OMR</span>
+              <span>-{sale.discount_amount.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
             </div>
           )}
           <div className="mt-1 flex justify-between border-t border-double border-zinc-300 pt-1 text-base font-bold">
             <span>{t.total}</span>
-            <span>{sale.total_amount.toFixed(3)} OMR</span>
+            <span>{sale.total_amount.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
           </div>
         </div>
 

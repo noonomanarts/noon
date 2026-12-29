@@ -145,10 +145,10 @@ export default function AdminSettingsPageClient({
   const t = {
     title: isArabic ? 'إعدادات الإدارة' : 'Admin Settings',
     subtitle: isArabic
-      ? 'تحكم كامل في الإعدادات العامة، مالية الكلاسات، والنسخ الاحتياطي.'
+      ? 'تحكم كامل في الإعدادات العامة، مالية الورش، والنسخ الاحتياطي.'
       : 'Centralized control for general configuration, class finance rules, and backup operations.',
     tabGeneral: isArabic ? 'الإعدادات العامة' : 'General Settings',
-    tabClassFinance: isArabic ? 'مالية الكلاسات' : 'Class Finance',
+    tabClassFinance: isArabic ? 'مالية الورش' : 'Class Finance',
     tabLoyalty: isArabic ? 'نقاط المكافآت' : 'Bonus Points',
     tabFooter: isArabic ? 'إعدادات الفوتر' : 'Footer Settings',
     tabWhatsapp: isArabic ? 'إعدادات واتساب' : 'WhatsApp Settings',
@@ -204,12 +204,12 @@ export default function AdminSettingsPageClient({
     wahaHint: isArabic
       ? 'أدخل رابط API الخاص بالإرسال، اسم السشن النشط، وكود API لخدمة WAHA.'
       : 'Enter the send API URL, active session name, and API code for your WAHA service.',
-    classFinanceTitle: isArabic ? 'إعدادات مالية الكلاسات' : 'Class Finance Rules',
+    classFinanceTitle: isArabic ? 'إعدادات مالية الورش' : 'Class Finance Rules',
     classFinanceHint: isArabic
-      ? 'حدّد تكاليف الكلاسات حسب الفئة، واضبط نسب المدربين الافتراضية حسب عدد المشاركين.'
+      ? 'حدّد تكاليف الورش حسب الفئة، واضبط نسب المدربين الافتراضية حسب عدد المشاركين.'
       : 'Configure category-based class costs and default trainer payout percentages by participant count.',
-    cookingClasses: isArabic ? 'كلاسات الطبخ' : 'Cooking Classes',
-    artsClasses: isArabic ? 'كلاسات الفن' : 'Arts Classes',
+    cookingClasses: isArabic ? 'ورش الطبخ' : 'Cooking Classes',
+    artsClasses: isArabic ? 'ورش الفن' : 'Arts Classes',
     kitchenUsageRate: isArabic ? 'Kitchen Usage لكل ساعة' : 'Kitchen Usage per Hour',
     workshopContentRate: isArabic ? 'Workshop Content لكل مشارك' : 'Workshop Content per Participant',
     cookingHint: isArabic ? 'في الطبخ تُحسب تكلفة المطبخ ومحتوى الورشة.' : 'Cooking classes use both kitchen usage and workshop content costs.',

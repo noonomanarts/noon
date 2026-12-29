@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyLabel } from '@/lib/formatNumber';
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -193,7 +194,7 @@ export default function NewSaleClient({ locale, products, canPrintBills }: Props
           {t.saleNumber}: <span className="font-mono font-bold">{completedSale.sale_number}</span>
         </p>
         <p className="mt-1 text-2xl font-bold text-emerald-600">
-          {total.toFixed(3)} OMR
+          {total.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}
         </p>
         <div className="mt-8 flex gap-4">
           {canPrintBills && (
@@ -293,7 +294,7 @@ export default function NewSaleClient({ locale, products, canPrintBills }: Props
                       {isArabic ? product.name_ar : product.name_en}
                     </p>
                     <p className="mt-1 text-sm font-bold text-emerald-600">
-                      {product.price.toFixed(3)} {product.currency}
+                      {product.price.toFixed(3)} {currencyLabel(product.currency, locale)}
                     </p>
                     <p className={`text-xs ${outOfStock ? "text-red-500" : "text-zinc-500 dark:text-zinc-400"}`}>
                       {outOfStock ? t.outOfStock : `${t.stock}: ${product.stock_quantity}`}
@@ -328,7 +329,7 @@ export default function NewSaleClient({ locale, products, canPrintBills }: Props
                         {isArabic ? item.product.name_ar : item.product.name_en}
                       </p>
                       <p className="text-sm text-emerald-600">
-                        {(item.product.price * item.quantity).toFixed(3)} {item.product.currency}
+                        {(item.product.price * item.quantity).toFixed(3)} {currencyLabel(item.product.currency, locale)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -368,17 +369,17 @@ export default function NewSaleClient({ locale, products, canPrintBills }: Props
               <div className="mt-4 space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-500 dark:text-zinc-400">{t.subtotal}</span>
-                  <span className="font-medium text-zinc-900 dark:text-white">{subtotal.toFixed(3)} OMR</span>
+                  <span className="font-medium text-zinc-900 dark:text-white">{subtotal.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-zinc-500 dark:text-zinc-400">{t.discount}</span>
-                    <span className="font-medium text-amber-600">-{discount.toFixed(3)} OMR</span>
+                    <span className="font-medium text-amber-600">-{discount.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-lg font-bold">
                   <span className="text-zinc-900 dark:text-white">{t.total}</span>
-                  <span className="text-emerald-600">{total.toFixed(3)} OMR</span>
+                  <span className="text-emerald-600">{total.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}</span>
                 </div>
               </div>
             )}
@@ -471,7 +472,7 @@ export default function NewSaleClient({ locale, products, canPrintBills }: Props
                 disabled={isSubmitting || cart.length === 0}
                 className="w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSubmitting ? t.processing : `${t.completeSale} - ${total.toFixed(3)} OMR`}
+                {isSubmitting ? t.processing : `${t.completeSale} - ${total.toFixed(3)} {locale === 'ar' ? 'ريال' : 'OMR'}`}
               </button>
             </>
           )}

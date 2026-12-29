@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyLabel } from '@/lib/formatNumber';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useState, useMemo } from "react";
 import type { ShopOrder, ShopOrderItem, ShopOrderStatus, ShopOrderStatusHistory } from "@/lib/db/types";
@@ -258,7 +259,7 @@ export default function WorkerOrdersClient({ locale, orders: initialOrders }: Pr
                     <div className="text-end">
                       <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.total}</p>
                       <p className="text-xl font-bold text-emerald-600">
-                        {order.total_amount.toFixed(3)} {order.currency}
+                        {order.total_amount.toFixed(3)} {currencyLabel(order.currency, locale)}
                       </p>
                     </div>
 

@@ -19,7 +19,7 @@ export const defaultEventGiftAddOnSettings: EventGiftAddOnSettings = {
       nameAr: 'صندوق هدايا فاخر',
       descriptionEn: 'A refined signature gift box.',
       descriptionAr: 'صندوق هدايا أنيق بتوقيع مميز.',
-      image: '/images/gift-1.jpg',
+      image: '',
       unitPrice: 150,
       appliesTo: ['COOKING_COMPETITION'],
       isActive: true,
@@ -31,7 +31,7 @@ export const defaultEventGiftAddOnSettings: EventGiftAddOnSettings = {
       nameAr: 'طقم مريول مميز',
       descriptionEn: 'Noon apron set with a polished finish.',
       descriptionAr: 'طقم مراييل نون بلمسة أنيقة.',
-      image: '/images/gift-2.jpg',
+      image: '',
       unitPrice: 200,
       appliesTo: ['COOKING_COMPETITION'],
       isActive: true,
@@ -43,7 +43,7 @@ export const defaultEventGiftAddOnSettings: EventGiftAddOnSettings = {
       nameAr: 'طقم أدوات الطهي',
       descriptionEn: 'A premium kitchen tools selection.',
       descriptionAr: 'مجموعة راقية من أدوات المطبخ.',
-      image: '/images/gift-3.jpg',
+      image: '',
       unitPrice: 300,
       appliesTo: ['COOKING_COMPETITION'],
       isActive: true,
@@ -88,7 +88,8 @@ function sanitizeEventGiftAddOn(value: unknown, fallbackSortOrder = 0): EventGif
   const nameAr = normalizeText(row.nameAr, 180);
   const descriptionEn = normalizeText(row.descriptionEn, 1200);
   const descriptionAr = normalizeText(row.descriptionAr, 1200);
-  const image = normalizeText(row.image, 500);
+  // Early defaults pointed at placeholder files that were never added.
+  const image = normalizeText(row.image, 500).replace(/^\/images\/gift-\d\.jpg$/, '');
   const unitPrice = normalizePrice(row.unitPrice);
   const appliesTo = normalizeAppliesTo(row.appliesTo);
   const isActive = row.isActive !== false;

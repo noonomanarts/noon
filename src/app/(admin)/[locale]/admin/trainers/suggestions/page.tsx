@@ -242,12 +242,12 @@ export default function AdminTrainerSuggestionsPage() {
       ) : null}
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-[color:var(--noon-yellow)]/40 bg-[color:var(--noon-yellow-soft)]/70 p-3 dark:border-[color:var(--noon-yellow)]/45 dark:bg-[color:var(--noon-yellow)]/15">
-          <p className="text-[10px] font-medium text-[color:var(--noon-yellow-strong)] dark:text-[color:var(--noon-yellow)]">{t.pendingReview}</p>
-          <p className="mt-1 text-xl font-black text-[color:var(--noon-yellow-strong)] dark:text-[color:var(--noon-yellow)]">{pendingReviewCount}</p>
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{t.pendingReview}</p>
+          <p className="mt-1 text-xl font-bold text-amber-700 dark:text-amber-300">{pendingReviewCount}</p>
         </div>
-        <div className="rounded-xl border border-[color:var(--noon-teal)]/35 bg-[color:var(--noon-teal-soft)]/60 p-3 dark:border-[color:var(--noon-teal)]/45 dark:bg-[color:var(--noon-teal)]/15">
-          <p className="text-[10px] font-medium text-[color:var(--noon-teal-strong)] dark:text-[color:var(--noon-teal)]">{t.total}</p>
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{t.total}</p>
           <p className="mt-1 text-xl font-black text-[color:var(--noon-teal-strong)] dark:text-[color:var(--noon-teal)]">{suggestions.length}</p>
         </div>
       </div>
@@ -284,7 +284,7 @@ export default function AdminTrainerSuggestionsPage() {
                       {t.trainer}: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{item.trainerName}</span>
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {t.contact}: {item.trainerEmail || '-'} | {item.trainerPhoneNumber || '-'}
+                      {t.contact}: {item.trainerEmail || '-'} | <bdi dir="ltr">{item.trainerPhoneNumber || '-'}</bdi>
                     </p>
                   </div>
                   <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusClass(item.status)}`}>

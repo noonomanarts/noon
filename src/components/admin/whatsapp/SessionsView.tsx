@@ -22,7 +22,7 @@ import {
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import type { WaServerInfo, WaSession, WaSessionsOverview } from '@/lib/whatsapp/adminTypes';
-import { errorMessage, useWaData, useWaHub, waCall } from '@/components/admin/whatsapp/hub';
+import { errorMessage, useWaData, useWaHub, localizeError, waCall } from '@/components/admin/whatsapp/hub';
 import { sessionStatusMeta } from '@/components/admin/whatsapp/WhatsAppHubShell';
 import {
   ActionMenu,
@@ -117,7 +117,7 @@ function ServerStrip({ server, sessions, primarySession }: { server: WaServerInf
         hint={
           server?.reachable
             ? [server.version, server.startedAt ? `${tr('up since', 'يعمل منذ')} ${formatDateTime(server.startedAt, locale)}` : null].filter(Boolean).join(' · ')
-            : server?.error ?? undefined
+            : (server?.error ? localizeError(server.error) : undefined)
         }
       />
       <StatTile

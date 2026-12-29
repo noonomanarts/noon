@@ -17,6 +17,20 @@ import type { WaSession, WaSessionsOverview } from '@/lib/whatsapp/adminTypes';
 const SESSION_STORAGE_KEY = 'noon_wa_session';
 const SESSIONS_POLL_MS = 8_000;
 
+/** The server answers in English; these are the messages staff see most. */
+const ERRORS_AR: Record<string, string> = {
+  'WAHA rejected the API key. Check the WhatsApp API settings.': 'خادم واتساب رفض مفتاح الربط. راجع إعدادات واتساب.',
+  'WAHA did not answer in time.': 'خادم واتساب لم يرد في الوقت المحدد. حاول مرة أخرى.',
+  'Could not reach the WAHA server.': 'تعذّر الاتصال بخادم واتساب.',
+  'Network error. Check your connection and try again.': 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.',
+  'Something went wrong.': 'حدث خطأ. حاول مرة أخرى.',
+};
+
+export function localizeError(message: string): string {
+  const isArabic = typeof document !== 'undefined' && window.location.pathname.startsWith('/ar');
+  return isArabic ? ERRORS_AR[message] ?? message : message;
+}
+
 /** Calls one WhatsApp hub action; rejects with a readable message. */
 export async function waCall<T>(action: string, params: Record<string, unknown> = {}): Promise<T> {
   let response: Response;
@@ -38,7 +52,7 @@ export async function waCall<T>(action: string, params: Record<string, unknown> 
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : 'Something went wrong.';
+  return localizeError(error instanceof Error && error.message ? error.message : 'Something went wrong.');
 }
 
 type HubValue = {

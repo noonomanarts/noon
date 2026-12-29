@@ -483,7 +483,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
 
           <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
             {loading ? (
-              <div className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">Loading...</div>
+              <div className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">{isArabic ? 'جارٍ التحميل...' : 'Loading...'}</div>
             ) : products.length === 0 ? (
               <div className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">{t.noData}</div>
             ) : (
@@ -494,7 +494,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                       {product.image ? (
                         <Image src={product.image} alt={product.name_en} fill sizes="96px" className="object-cover" />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">No image</div>
+                        <div className="flex h-full items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">{isArabic ? 'بدون صورة' : 'No image'}</div>
                       )}
                     </div>
 
@@ -523,9 +523,9 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                         /{product.slug} · {isArabic ? product.category_name_ar : product.category_name_en}
                       </p>
                       <p className="text-xs text-zinc-700 dark:text-zinc-300">
-                        {formatAmountWithCurrency(product.price, product.currency)}
+                        {formatAmountWithCurrency(product.price, product.currency, { locale })}
                         {' · '}
-                        {t.cost}: {formatAmountWithCurrency(product.cost, product.currency)}
+                        {t.cost}: {formatAmountWithCurrency(product.cost, product.currency, { locale })}
                         {' · '}
                         {isArabic ? 'المخزون' : 'Stock'}: {product.stock_quantity}
                       </p>
@@ -673,7 +673,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                     onChange={(event) => setEditor((prev) => ({ ...prev, sku: event.target.value }))}
                     placeholder={t.sku}
                     aria-label={t.sku}
-                    className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   />
                 </label>
                 <label className="space-y-1">
@@ -685,7 +685,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                     min="0"
                     placeholder={t.stock}
                     aria-label={t.stock}
-                    className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   />
                 </label>
               </div>
@@ -699,7 +699,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
               />
               <div className="flex flex-wrap gap-2">
                 <label className="inline-flex cursor-pointer items-center rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800">
-                  {uploadingMainImage ? 'Uploading...' : t.uploadMain}
+                  {uploadingMainImage ? (isArabic ? 'جارٍ الرفع...' : 'Uploading...') : t.uploadMain}
                   <input
                     type="file"
                     accept="image/*"
@@ -709,7 +709,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                   />
                 </label>
                 <label className="inline-flex cursor-pointer items-center rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800">
-                  {uploadingGalleryImage ? 'Uploading...' : t.uploadGallery}
+                  {uploadingGalleryImage ? (isArabic ? 'جارٍ الرفع...' : 'Uploading...') : t.uploadGallery}
                   <input
                     type="file"
                     accept="image/*"
@@ -729,7 +729,7 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                 className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
               />
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-3">
                 <label className="space-y-1">
                   <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">{t.sortOrder}</span>
                   <input
@@ -738,10 +738,10 @@ export default function ShopProductsPageClient({ locale }: { locale: Locale }) {
                     type="number"
                     placeholder={t.sortOrder}
                     aria-label={t.sortOrder}
-                    className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   />
                 </label>
-                <div className="flex items-center gap-4 px-1 text-xs text-zinc-600 dark:text-zinc-300">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-600 dark:text-zinc-300">
                   <label className="flex items-center gap-1.5">
                     <input
                       type="checkbox"

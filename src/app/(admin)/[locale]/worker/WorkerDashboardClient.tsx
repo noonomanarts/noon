@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import Link from "next/link";
 import { useMemo } from "react";
 import type { WorkerStats, WorkerPermissions } from "@/lib/db/types";
@@ -175,7 +176,7 @@ export default function WorkerDashboardClient({ locale, stats, permissions, user
                       <div>
                         <p className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{t.totalRevenue}</p>
                         <p className="text-xl font-bold text-zinc-900 dark:text-white">
-                          {stats.total_sales_amount.toFixed(3)} OMR
+                          {formatAmountWithCurrency(stats.total_sales_amount, 'OMR', { locale })}
                         </p>
                       </div>
                     </div>

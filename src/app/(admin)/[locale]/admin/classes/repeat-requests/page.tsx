@@ -25,6 +25,15 @@ function normalizeSubCategory(value: string | null, locale: Locale): string {
   return normalized;
 }
 
+function formatDay(value: Date | null, locale: Locale): string {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Muscat',
+  });
+}
+
 function formatDateTime(value: Date | null, locale: Locale): string {
   if (!value) {
     return locale === 'ar' ? 'لا يوجد' : 'Not available';
@@ -154,7 +163,7 @@ export default async function AdminClassRepeatRequestsPage({
     },
     {
       label: t.latestRequest,
-      value: formatDateTime(stats.latestRequestedAt, locale),
+      value: formatDay(stats.latestRequestedAt, locale),
       helper: `${t.filters}: ${items.length}`,
       icon: <FiUsers className="size-5" />,
       iconClass: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300',
@@ -164,7 +173,7 @@ export default async function AdminClassRepeatRequestsPage({
   return (
     <div className="space-y-6">
       <nav className="flex gap-2">
-        <span className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-zinc-900">
+        <span aria-current="page" className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-zinc-900">
           <FiRefreshCw className="size-4" />{locale === 'ar' ? 'طلبات الإعادة' : 'Repeat Requests'}
         </span>
         <Link href={`/${locale}/admin/classes/suggestions`} className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
@@ -172,7 +181,7 @@ export default async function AdminClassRepeatRequestsPage({
         </Link>
       </nav>
       <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start 2xl:justify-between">
           <div>
             <h1 className="text-xl font-bold text-zinc-900 dark:text-white">{t.title}</h1>
             <p className="mt-1 hidden max-w-2xl text-sm leading-6 text-zinc-500 dark:text-zinc-400 sm:block">{t.workflowHint}</p>
@@ -183,8 +192,8 @@ export default async function AdminClassRepeatRequestsPage({
               <article key={card.label} className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/40">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{card.label}</p>
-                    <p className="mt-1 truncate text-xl font-bold text-zinc-900 dark:text-white">{card.value}</p>
+                    <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{card.label}</p>
+                    <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{card.value}</p>
                   </div>
                   <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${card.iconClass}`}>
                     <span className="[&>svg]:size-3.5">{card.icon}</span>
@@ -197,17 +206,17 @@ export default async function AdminClassRepeatRequestsPage({
       </section>
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <form className="grid gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_auto_auto]">
-          <label className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
+        <form className="grid gap-3 sm:grid-cols-3 2xl:grid-cols-[minmax(0,1.7fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_auto_auto] 2xl:items-end">
+          <label className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300 sm:col-span-3 2xl:col-span-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{t.search}</span>
             <span className="relative block">
-              <FiSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+              <FiSearch className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="search"
                 name="q"
                 defaultValue={search}
                 placeholder={t.search}
-                className="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                className="h-11 w-full rounded-xl border border-zinc-200 bg-white ps-9 pe-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
               />
             </span>
           </label>
@@ -282,7 +291,7 @@ export default async function AdminClassRepeatRequestsPage({
 
             return (
               <article key={item.classId} className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 sm:p-5">
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.95fr)_minmax(15rem,0.9fr)_auto] xl:items-center">
+                <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.95fr)_minmax(15rem,0.9fr)_auto] 2xl:items-center">
                   <div className="flex items-start gap-4 min-w-0">
                     <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-800">
                       {item.image ? (
@@ -311,7 +320,7 @@ export default async function AdminClassRepeatRequestsPage({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-1 xl:gap-2">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3 2xl:grid-cols-1 2xl:gap-2">
                     <div className="rounded-xl bg-zinc-50 px-3 py-3 dark:bg-zinc-800/60">
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{t.repeatDemand}</p>
                       <div className="mt-1 flex items-baseline gap-2">
@@ -345,7 +354,7 @@ export default async function AdminClassRepeatRequestsPage({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 xl:w-[13rem] xl:flex-col xl:items-stretch">
+                  <div className="flex flex-wrap gap-2 2xl:w-[13rem] 2xl:flex-col 2xl:items-stretch">
                     <Link href={`/${locale}/classes/${item.slug}`} className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-200 px-3 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
                       {t.viewPublicPage}
                       <FiArrowUpRight className="size-3.5" />

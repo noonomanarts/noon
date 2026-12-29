@@ -1,5 +1,6 @@
 'use client';
 
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -77,8 +78,8 @@ export default function AdminClassesPage() {
   const hasFilters = searchQuery || categoryFilter !== 'ALL' || statusFilter !== 'ALL';
 
   const t = {
-    title: isRTL ? 'الورشات' : 'Workshops',
-    addClass: isRTL ? 'إضافة ورشة' : 'Add Workshop',
+    title: isRTL ? 'الورشات' : 'Classes',
+    addClass: isRTL ? 'إضافة ورشة' : 'Add Class',
     total: isRTL ? 'الإجمالي' : 'Total',
     published: isRTL ? 'منشور' : 'Published',
     draft: isRTL ? 'مسودة' : 'Draft',
@@ -90,7 +91,7 @@ export default function AdminClassesPage() {
     allStatuses: isRTL ? 'كل الحالات' : 'All Statuses',
     archived: isRTL ? 'مؤرشف' : 'Archived',
     clearFilters: isRTL ? 'مسح الفلاتر' : 'Clear Filters',
-    workshopCol: isRTL ? 'الورشة' : 'Workshop',
+    workshopCol: isRTL ? 'الورشة' : 'Class',
     categoryCol: isRTL ? 'الفئة' : 'Category',
     trainerCol: isRTL ? 'المدرب' : 'Trainer',
     dateCol: isRTL ? 'التاريخ' : 'Date',
@@ -107,7 +108,7 @@ export default function AdminClassesPage() {
     noClasses: isRTL ? 'لا توجد ورشات' : 'No workshops found',
     tryAdjust: isRTL ? 'جرب تعديل البحث أو الفلاتر' : 'Try adjusting your search or filters',
     createFirst: isRTL ? 'أنشئ أول ورشة للبدء' : 'Create your first workshop to get started',
-    createFirstBtn: isRTL ? 'إنشاء أول ورشة' : 'Create First Workshop',
+    createFirstBtn: isRTL ? 'إنشاء أول ورشة' : 'Create First Class',
     view: isRTL ? 'عرض' : 'View',
     edit: isRTL ? 'تعديل' : 'Edit',
     duplicate: isRTL ? 'نسخ' : 'Duplicate',
@@ -117,7 +118,7 @@ export default function AdminClassesPage() {
     showing: isRTL ? 'عرض' : 'Showing',
     prev: isRTL ? 'السابق' : 'Prev',
     next: isRTL ? 'التالي' : 'Next',
-    deleteTitle: isRTL ? 'حذف الورشة' : 'Delete Workshop',
+    deleteTitle: isRTL ? 'حذف الورشة' : 'Delete Class',
     deleteSubtitle: isRTL ? 'لا يمكن التراجع عن هذا الإجراء' : 'This action cannot be undone',
     deleteConfirmText: isRTL ? 'هل أنت متأكد من حذف' : 'Are you sure you want to delete',
     deleteImportant: isRTL ? 'مهم:' : 'Important:',
@@ -125,7 +126,7 @@ export default function AdminClassesPage() {
       ? 'إذا كانت الورشة تحتوي على حجوزات أو جلسات، سيتم أرشفتها بدلاً من حذفها للحفاظ على البيانات.'
       : 'If this workshop has existing bookings or sessions, it will be archived instead of deleted to preserve historical data.',
     cancel: isRTL ? 'إلغاء' : 'Cancel',
-    confirmDelete: isRTL ? 'حذف الورشة' : 'Delete Workshop',
+    confirmDelete: isRTL ? 'حذف الورشة' : 'Delete Class',
     noTrainer: isRTL ? 'غير محدد' : '—',
     notScheduled: isRTL ? 'غير محدد' : 'Not scheduled',
     noTime: isRTL ? 'لا يوجد وقت' : 'No time set',
@@ -211,6 +212,7 @@ export default function AdminClassesPage() {
     try {
       setIsLoading(true);
       const res = await fetch('/api/admin/classes?limit=1000');
+      if (!res.ok) throw new Error();
       const result = await res.json();
       const data: ClassItem[] = result.classes || [];
       setClasses(data);
@@ -221,7 +223,9 @@ export default function AdminClassesPage() {
         cooking: data.filter(c => c.category === 'COOKING').length,
         artsCrafts: data.filter(c => c.category === 'ARTS_CRAFTS').length,
       });
-    } catch { /* silent */ } finally {
+    } catch {
+      toast({ title: isRTL ? 'تعذر تحميل الورش' : 'Classes did not load', message: isRTL ? 'حدّث الصفحة وحاول مرة أخرى.' : 'Refresh the page and try again.', tone: 'error' });
+    } finally {
       setIsLoading(false);
     }
   }
@@ -308,11 +312,11 @@ export default function AdminClassesPage() {
   }
 
   const statsCards = [
-    { value: stats.total, label: t.total, bg: 'from-[color:var(--noon-teal-soft)] to-cyan-50 border-[color:var(--noon-teal)]/20 dark:from-teal-950/40 dark:to-cyan-950/20 dark:border-teal-800/30', text: 'text-[color:var(--noon-teal-strong)]', sub: 'text-[color:var(--noon-teal)]' },
-    { value: stats.published, label: t.published, bg: 'from-emerald-50 to-green-50 border-emerald-100 dark:from-emerald-950/30 dark:to-green-950/20 dark:border-emerald-900/30', text: 'text-emerald-700 dark:text-emerald-400', sub: 'text-emerald-600 dark:text-emerald-500' },
-    { value: stats.draft, label: t.draft, bg: 'from-amber-50 to-yellow-50 border-amber-100 dark:from-amber-950/30 dark:to-yellow-950/20 dark:border-amber-900/30', text: 'text-amber-700 dark:text-amber-400', sub: 'text-amber-600 dark:text-amber-500' },
-    { value: stats.cooking, label: t.cooking, bg: 'from-orange-50 to-red-50 border-orange-100 dark:from-orange-950/30 dark:to-red-950/20 dark:border-orange-900/30', text: 'text-[color:var(--noon-coral)] dark:text-orange-400', sub: 'text-orange-600 dark:text-orange-500' },
-    { value: stats.artsCrafts, label: t.arts, bg: 'from-purple-50 to-pink-50 border-purple-100 dark:from-purple-950/30 dark:to-pink-950/20 dark:border-purple-900/30', text: 'text-[color:var(--noon-purple)] dark:text-purple-400', sub: 'text-purple-600 dark:text-purple-500' },
+    { value: stats.total, label: t.total, text: 'text-[color:var(--noon-teal-strong)]' },
+    { value: stats.published, label: t.published, text: 'text-emerald-700 dark:text-emerald-400' },
+    { value: stats.draft, label: t.draft, text: 'text-amber-700 dark:text-amber-400' },
+    { value: stats.cooking, label: t.cooking, text: 'text-[color:var(--noon-coral)] dark:text-orange-400' },
+    { value: stats.artsCrafts, label: t.arts, text: 'text-[color:var(--noon-purple)] dark:text-purple-400' },
   ];
 
   return (
@@ -330,14 +334,14 @@ export default function AdminClassesPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-5 gap-2 sm:gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
         {statsCards.map((card) => (
           <div
             key={card.label}
-            className={`overflow-hidden rounded-xl border bg-gradient-to-br p-3 shadow-sm sm:p-4 ${card.bg}`}
+            className={`rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900 sm:p-4`}
           >
             <div className={`text-xl font-bold sm:text-2xl ${card.text}`}>{card.value}</div>
-            <div className={`mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wide sm:text-xs ${card.sub}`}>{card.label}</div>
+            <div className={`mt-0.5 truncate text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400 sm:text-xs`}>{card.label}</div>
           </div>
         ))}
       </div>
@@ -476,7 +480,7 @@ export default function AdminClassesPage() {
                       </div>
                       <div className="rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60">
                         <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">{t.priceCol}</div>
-                        <div className="mt-1 whitespace-nowrap text-xs font-semibold text-zinc-900 dark:text-white">{item.price} {item.currency}</div>
+                        <div className="mt-1 whitespace-nowrap text-xs font-semibold text-zinc-900 dark:text-white">{formatAmountWithCurrency(item.price, item.currency, { locale })}</div>
                       </div>
                       <div className="rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60">
                         <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">{t.occupancyCol}</div>
@@ -553,7 +557,7 @@ export default function AdminClassesPage() {
 
                         {/* Price */}
                         <td className="px-4 py-3.5 whitespace-nowrap text-sm font-semibold text-zinc-900 dark:text-white">
-                          {item.price} {item.currency}
+                          {formatAmountWithCurrency(item.price, item.currency, { locale })}
                         </td>
 
                         {/* Occupancy */}

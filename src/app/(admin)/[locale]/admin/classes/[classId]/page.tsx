@@ -206,7 +206,7 @@ export default function AdminClassDetailsPage({
     enrollWallet:    isArabic ? 'تسجيل + محفظة'      : 'Enroll + Wallet',
     publish:         isArabic ? 'نشر الورشة'           : 'Publish class',
     moveToDraft:     isArabic ? 'نقل لمسودة'          : 'Move to draft',
-    renewClass:      isArabic ? 'رينيو الورشة'         : 'Renew class',
+    renewClass:      isArabic ? 'تجديد الورشة'         : 'Renew class',
     loading:         isArabic ? 'جاري تحميل البيانات…' : 'Loading class details…',
     notFound:        isArabic ? 'تعذر العثور على هذه الورشة.' : 'This class could not be found.',
     overview:        isArabic ? 'نظرة عامة'           : 'Overview',
@@ -420,7 +420,7 @@ export default function AdminClassDetailsPage({
                     <FiTag className="size-3.5 text-[color:var(--noon-teal)]" />
                   </div>
                   <p className="mt-2 text-lg font-black text-zinc-900 dark:text-zinc-100">
-                    {formatAmountWithCurrency(classData.price, classData.currency)}
+                    {formatAmountWithCurrency(classData.price, classData.currency, { locale })}
                   </p>
                 </div>
 
@@ -547,7 +547,7 @@ export default function AdminClassDetailsPage({
               <InfoRow label={t.duration}    value={formatDurationClock(classData.durationMinutes)} />
               <InfoRow label={t.seats}       value={classData.seatsTotal} />
               <InfoRow label={t.seatsBooked} value={seatsBooked} />
-              <InfoRow label={t.seatsAvail}  value={classData.seatsAvailable} />
+              <InfoRow label={t.seatsAvail}  value={Math.max(0, classData.seatsTotal - seatsBooked)} />
               <InfoRow label={t.createdAt}   value={formatDate(classData.createdAt, localeCode)} />
               <InfoRow label={t.updatedAt}   value={formatDate(classData.updatedAt, localeCode)} />
             </div>

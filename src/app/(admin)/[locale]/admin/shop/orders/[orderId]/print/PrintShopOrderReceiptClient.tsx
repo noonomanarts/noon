@@ -1,5 +1,7 @@
 'use client';
 
+import { currencyLabel } from '@/lib/formatNumber';
+import { adminLabel } from '@/lib/adminLabels';
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { FiPrinter } from 'react-icons/fi';
@@ -176,7 +178,7 @@ export default function PrintShopOrderReceiptClient({
           </div>
           <div className="flex justify-between gap-4">
             <span>{t.status}</span>
-            <span>{order.status}</span>
+            <span>{adminLabel(order.status, locale)}</span>
           </div>
           <div className="mt-2 space-y-1 border-t border-dashed border-zinc-200 pt-2">
             <div className="flex justify-between gap-4">
@@ -202,7 +204,7 @@ export default function PrintShopOrderReceiptClient({
           </div>
         </div>
 
-        <table className="mb-4 w-full text-xs">
+        <table className="table-plain mb-4 w-full text-xs">
           <thead className="border-b border-zinc-300">
             <tr>
               <th className="py-1 text-start">{t.item}</th>
@@ -226,21 +228,21 @@ export default function PrintShopOrderReceiptClient({
         <div className="mb-4 border-t border-zinc-300 pt-2 text-xs">
           <div className="flex justify-between">
             <span>{t.subtotal}</span>
-            <span>{order.subtotal.toFixed(3)} {order.currency}</span>
+            <span>{order.subtotal.toFixed(3)} {currencyLabel(order.currency, locale)}</span>
           </div>
           {order.discount_amount > 0 ? (
             <div className="flex justify-between text-red-600">
               <span>{t.discount}</span>
-              <span>-{order.discount_amount.toFixed(3)} {order.currency}</span>
+              <span>-{order.discount_amount.toFixed(3)} {currencyLabel(order.currency, locale)}</span>
             </div>
           ) : null}
           <div className="flex justify-between">
             <span>{t.shipping}</span>
-            <span>{order.shipping_fee.toFixed(3)} {order.currency}</span>
+            <span>{order.shipping_fee.toFixed(3)} {currencyLabel(order.currency, locale)}</span>
           </div>
           <div className="mt-1 flex justify-between border-t border-double border-zinc-300 pt-1 text-base font-bold">
             <span>{t.total}</span>
-            <span>{order.total_amount.toFixed(3)} {order.currency}</span>
+            <span>{order.total_amount.toFixed(3)} {currencyLabel(order.currency, locale)}</span>
           </div>
         </div>
 

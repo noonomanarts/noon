@@ -1,5 +1,6 @@
 "use client";
 
+import { adminLabel } from '@/lib/adminLabels';
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FiSearch, FiUser, FiMail, FiPhone, FiCalendar } from "react-icons/fi";
@@ -59,6 +60,8 @@ export default function AdminJoinUsPageClient({
   const [filterType, setFilterType] = useState(initialFilters.formType || "");
   const [filterStatus, setFilterStatus] = useState(initialFilters.status || "");
   const [searchQuery, setSearchQuery] = useState(initialFilters.search || "");
+
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const selectedApp = useMemo(
     () => applications.find((a) => a.id === selectedId) ?? null,
@@ -122,17 +125,17 @@ export default function AdminJoinUsPageClient({
   }
 
   async function handleStatusChange(appId: string, newStatus: string) {
+    setStatusError(null);
     try {
       const res = await fetch("/api/admin/join-us/status", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: appId, status: newStatus }),
       });
-      if (res.ok) {
-        router.refresh();
-      }
+      if (!res.ok) throw new Error();
+      router.refresh();
     } catch {
-      // silently fail
+      setStatusError(isArabic ? "تعذّر تحديث الحالة. حاول مرة أخرى." : "The status could not be updated. Please try again.");
     }
   }
 
@@ -185,10 +188,10 @@ export default function AdminJoinUsPageClient({
           className="h-10 rounded-xl border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
         >
           <option value="">{t.allStatuses}</option>
-          <option value="NEW">NEW</option>
-          <option value="REVIEWED">REVIEWED</option>
-          <option value="ACCEPTED">ACCEPTED</option>
-          <option value="REJECTED">REJECTED</option>
+          <option value="NEW">{adminLabel('NEW', locale)}</option>
+          <option value="REVIEWED">{adminLabel('REVIEWED', locale)}</option>
+          <option value="ACCEPTED">{adminLabel('ACCEPTED', locale)}</option>
+          <option value="REJECTED">{adminLabel('REJECTED', locale)}</option>
         </select>
         <button
           type="button"
@@ -209,7 +212,7 @@ export default function AdminJoinUsPageClient({
           {/* List */}
           <div className="overflow-hidden rounded-2xl border border-zinc-200/70 bg-white dark:border-zinc-800/70 dark:bg-zinc-900">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="table-compact w-full text-left text-sm">
                 <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50">
                   <tr>
                     <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{t.name}</th>
@@ -231,10 +234,10 @@ export default function AdminJoinUsPageClient({
                         <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{categoryLabel(app.workshopCategory)}</td>
                         <td className="px-4 py-3">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${statusColors[app.status] || "bg-zinc-100 text-zinc-700"}`}>
-                            {app.status}
+                            {adminLabel(app.status, locale)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">{formatDate(app.createdAt)}</td>
+                        <td className="px-4 py-3 whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(app.createdAt)}</td>
                       </tr>
                     );
                   })}
@@ -252,12 +255,12 @@ export default function AdminJoinUsPageClient({
                 <div className="flex items-center justify-between">
                   <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{t.details}</h2>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColors[selectedApp.status] || ""}`}>
-                    {selectedApp.status}
+                    {adminLabel(selectedApp.status, locale)}
                   </span>
                 </div>
 
                 {/* Status update */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-zinc-600 dark:text-zinc-300">{t.updateStatus}:</span>
                   {["NEW", "REVIEWED", "ACCEPTED", "REJECTED"].map((s) => (
                     <button
@@ -265,19 +268,21 @@ export default function AdminJoinUsPageClient({
                       type="button"
                       onClick={() => handleStatusChange(selectedApp.id, s)}
                       disabled={selectedApp.status === s}
-                      className={`rounded-lg px-2 py-1 text-xs font-semibold transition ${s === selectedApp.status ? "opacity-40 cursor-default" : "hover:opacity-80 cursor-pointer"} ${statusColors[s]}`}
+                      className={`min-h-9 rounded-lg px-3 py-1 text-xs font-semibold transition ${s === selectedApp.status ? "opacity-40 cursor-default" : "hover:opacity-80 cursor-pointer"} ${statusColors[s]}`}
                     >
-                      {s}
+                      {adminLabel(s, locale)}
                     </button>
                   ))}
                 </div>
+
+                {statusError ? <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{statusError}</p> : null}
 
                 {/* Personal info */}
                 <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
                   <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{t.personal}</h3>
                   <p className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300"><FiUser className="size-4" />{selectedApp.fullName}</p>
                   <p className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300"><FiMail className="size-4" />{selectedApp.email}</p>
-                  <p className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300"><FiPhone className="size-4" />{selectedApp.phone || "—"}</p>
+                  <p className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300"><FiPhone className="size-4" /><bdi dir="ltr">{selectedApp.phone || "—"}</bdi></p>
                   {selectedApp.dateOfBirth && <p className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300"><FiCalendar className="size-4" />{selectedApp.dateOfBirth}</p>}
                   {selectedApp.nationality && <p><span className="font-medium">{t.nationality}:</span> {selectedApp.nationality}</p>}
                   {selectedApp.address && <p><span className="font-medium">{t.address}:</span> {selectedApp.address}</p>}

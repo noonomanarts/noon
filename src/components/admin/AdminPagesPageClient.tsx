@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { FiExternalLink, FiFileText, FiSearch, FiSettings } from "react-icons/fi";
+import { FiExternalLink, FiSearch, FiSettings } from "react-icons/fi";
 
 import type { Locale } from "@/lib/locale";
 import { buildLocalizedPagePath, isDynamicPathTemplate, type SitePageGroup } from "@/lib/admin/sitePages";
@@ -117,12 +117,9 @@ export default function AdminPagesPageClient({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <div>
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="flex items-start gap-3">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300">
-              <FiFileText className="size-6" />
-            </span>
             <div>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t.title}</h1>
             </div>
@@ -209,7 +206,7 @@ export default function AdminPagesPageClient({
                         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{isArabic ? page.descriptionAr : page.descriptionEn}</p>
                       </td>
                       <td className="px-4 py-4">
-                        <p className="font-mono text-xs text-zinc-700 dark:text-zinc-300">{page.pathTemplate}</p>
+                        <p dir="ltr" className="font-mono text-xs text-zinc-700 rtl:text-right dark:text-zinc-300">{page.pathTemplate}</p>
                         {isDynamic ? (
                           <span className="mt-2 inline-flex rounded-full bg-zinc-200 px-2 py-1 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
                             {t.templateOnly}

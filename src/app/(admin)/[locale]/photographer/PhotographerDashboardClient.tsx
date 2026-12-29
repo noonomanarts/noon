@@ -1,5 +1,6 @@
 "use client";
 
+import { adminLabel } from '@/lib/adminLabels';
 import Link from "next/link";
 import { FiCalendar, FiCheckSquare, FiCamera, FiClock, FiUsers, FiAward } from "react-icons/fi";
 import type { PhotographerScheduleItem, PhotographerTaskPublic } from "@/lib/db/photographer";
@@ -193,10 +194,10 @@ export default function PhotographerDashboardClient({ locale, stats, upcomingSch
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                       <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${priorityColors[task.priority]}`}>
-                        {task.priority}
+                        {adminLabel(task.priority, locale)}
                       </span>
                       <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${statusColors[task.status]}`}>
-                        {task.status.replace("_", " ")}
+                        {adminLabel(task.status, locale)}
                       </span>
                       {task.dueDate && (
                         <span className="text-zinc-400 dark:text-zinc-500">

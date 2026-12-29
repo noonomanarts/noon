@@ -1,3 +1,4 @@
+import { adminLabel } from '@/lib/adminLabels';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -21,8 +22,8 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-OM').format(value);
 }
 
-function formatMoney(value: number, currency: string): string {
-  return formatAmountWithCurrency(value, currency);
+function formatMoney(value: number, currency: string, locale: Locale): string {
+  return formatAmountWithCurrency(value, currency, { locale });
 }
 
 function StatCard({
@@ -35,14 +36,14 @@ function StatCard({
   tone: 'teal' | 'amber' | 'coral' | 'purple';
 }) {
   const styles = {
-    teal: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/30 dark:text-teal-300',
-    amber: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300',
-    coral: 'border-red-200 bg-red-50 text-red-600 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300',
-    purple: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/30 dark:text-purple-300',
+    teal: 'text-teal-700 dark:text-teal-300',
+    amber: 'text-amber-700 dark:text-amber-300',
+    coral: 'text-emerald-700 dark:text-emerald-300',
+    purple: 'text-purple-700 dark:text-purple-300',
   }[tone];
 
   return (
-    <div className={`rounded-xl border p-3 ${styles}`}>
+    <div className={`rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900 ${styles}`}>
       <p className="text-[10px] font-bold uppercase tracking-[0.08em]">{label}</p>
       <p className="mt-1 text-xl font-black">{value}</p>
     </div>
@@ -90,7 +91,7 @@ function FinanceSection({ dashboard, locale }: { dashboard: TrainerDashboardData
                       </p>
                     </div>
                     <p className="text-right font-bold text-emerald-600 dark:text-emerald-400">
-                      {formatMoney(item.totalPayout, item.currency)}
+                      {formatMoney(item.totalPayout, item.currency, locale)}
                     </p>
                   </div>
                 </div>
@@ -121,7 +122,7 @@ function FinanceSection({ dashboard, locale }: { dashboard: TrainerDashboardData
                       </p>
                     </div>
                     <p className="text-right font-bold text-emerald-600 dark:text-emerald-400">
-                      {formatMoney(item.trainerPayoutAmount, item.currency)}
+                      {formatMoney(item.trainerPayoutAmount, item.currency, locale)}
                     </p>
                   </div>
                 </Link>
@@ -247,12 +248,12 @@ export default async function AdminTrainerDashboardPage({
         />
         <StatCard
           label={isArabic ? 'إجمالي أرباح المدرب' : 'Total Trainer Earnings'}
-          value={formatMoney(dashboard.summary.totalTrainerEarnings, dashboard.summary.currency)}
+          value={formatMoney(dashboard.summary.totalTrainerEarnings, dashboard.summary.currency, locale)}
           tone="coral"
         />
         <StatCard
           label={isArabic ? 'متوسط لكل ورشة' : 'Avg / Workshop'}
-          value={formatMoney(dashboard.summary.averageEarningPerWorkshop, dashboard.summary.currency)}
+          value={formatMoney(dashboard.summary.averageEarningPerWorkshop, dashboard.summary.currency, locale)}
           tone="purple"
         />
       </div>
@@ -301,7 +302,7 @@ export default async function AdminTrainerDashboardPage({
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{formatDateTime(item.createdAt, locale)}</p>
                   </div>
                   <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                    {item.status}
+                    {adminLabel(item.status, locale)}
                   </span>
                 </div>
                 {item.brief ? (

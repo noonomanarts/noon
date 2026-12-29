@@ -1,10 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import AvatarImage from '@/components/admin/AvatarImage';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import MarkdownEditor from '@/components/admin/MarkdownEditor';
+
+import { adminLabel } from '@/lib/adminLabels';
 
 interface TrainerProfile {
   displayNameEn: string | null;
@@ -95,6 +98,7 @@ export default function EditTrainerPage() {
   const router = useRouter();
   const params = useParams<{ locale: string; id: string }>();
   const locale = params?.locale ?? 'en';
+  const L = useCallback((en: string, ar: string) => (locale === 'ar' ? ar : en), [locale]);
   const trainerId = params?.id;
   const [trainer, setTrainer] = useState<Trainer | null>(null);
   const [loading, setLoading] = useState(true);
@@ -209,11 +213,11 @@ export default function EditTrainerPage() {
       }
     } catch (error) {
       console.error('Error fetching trainer:', error);
-      setFeedback({ type: 'error', message: 'Failed to load trainer details.' });
+      setFeedback({ type: 'error', message: L('Failed to load trainer details.', 'تعذّر تحميل بيانات المدرب.') });
     } finally {
       setLoading(false);
     }
-  }, [trainerId]);
+  }, [trainerId, L]);
 
   useEffect(() => {
     if (trainerId) {
@@ -244,7 +248,7 @@ export default function EditTrainerPage() {
 
     const data = await res.json();
     if (!res.ok || !data?.url) {
-      throw new Error(typeof data?.error === 'string' ? data.error : 'Failed to upload media');
+      throw new Error(typeof data?.error === 'string' ? data.error : L('Failed to upload media', 'تعذّر رفع الملف'));
     }
 
     return data.url as string;
@@ -259,11 +263,11 @@ export default function EditTrainerPage() {
       setFeedback(null);
       const imageUrl = await uploadMedia(file, 'profiles');
       setProfileImage(imageUrl);
-      setFeedback({ type: 'success', message: 'Profile image uploaded successfully.' });
+      setFeedback({ type: 'success', message: L('Profile image uploaded successfully.', 'تم رفع صورة الملف الشخصي.') });
     } catch (error) {
       setFeedback({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to upload profile image.',
+        message: error instanceof Error ? error.message : L('Failed to upload profile image.', 'تعذّر رفع صورة الملف الشخصي.'),
       });
     } finally {
       setUploadingImage(false);
@@ -280,11 +284,11 @@ export default function EditTrainerPage() {
       setFeedback(null);
       const mediaUrl = await uploadMedia(file, 'trainer-media');
       setFeaturedMediaUrl(mediaUrl);
-      setFeedback({ type: 'success', message: 'Featured media uploaded successfully.' });
+      setFeedback({ type: 'success', message: L('Featured media uploaded successfully.', 'تم رفع الوسائط المميزة.') });
     } catch (error) {
       setFeedback({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to upload featured media.',
+        message: error instanceof Error ? error.message : L('Failed to upload featured media.', 'تعذّر رفع الوسائط المميزة.'),
       });
     } finally {
       setUploadingFeaturedMedia(false);
@@ -332,17 +336,17 @@ export default function EditTrainerPage() {
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(typeof payload?.error === 'string' ? payload.error : 'Failed to update trainer');
+        throw new Error(typeof payload?.error === 'string' ? payload.error : L('Failed to update trainer', 'تعذّر تحديث المدرب'));
       }
 
-      setFeedback({ type: 'success', message: 'Trainer profile updated successfully.' });
+      setFeedback({ type: 'success', message: L('Trainer profile updated successfully.', 'تم تحديث ملف المدرب.') });
       router.push(`/${locale}/admin/trainers`);
       router.refresh();
     } catch (error) {
       console.error('Error updating trainer:', error);
       setFeedback({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to update trainer profile.',
+        message: error instanceof Error ? error.message : L('Failed to update trainer profile.', 'تعذّر تحديث ملف المدرب.'),
       });
     } finally {
       setSaving(false);
@@ -357,7 +361,7 @@ export default function EditTrainerPage() {
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-200 border-t-blue-600 dark:border-zinc-700 dark:border-t-blue-500"></div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Loading trainer...</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{L('Loading trainer...', 'جارٍ تحميل بيانات المدرب...')}</p>
         </div>
       </div>
     );
@@ -367,13 +371,12 @@ export default function EditTrainerPage() {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Trainer not found</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{L('Trainer not found', 'لم يتم العثور على المدرب')}</p>
           <Link
             href={`/${locale}/admin/trainers`}
             className="mt-4 inline-block text-sm font-medium text-blue-600 hover:text-blue-700"
           >
-            Back to Trainers
-          </Link>
+            {L('Back to Trainers', 'العودة إلى المدربين')}</Link>
         </div>
       </div>
     );
@@ -385,16 +388,14 @@ export default function EditTrainerPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">
-            Edit Trainer Profile
-          </h1>
+            {L('Edit Trainer Profile', 'تعديل ملف المدرب')}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/${locale}/admin/trainers/${trainerId}/dashboard`}
             className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
           >
-            View Dashboard
-          </Link>
+            {L('View Dashboard', 'عرض لوحة المدرب')}</Link>
           <Link
             href={`/${locale}/admin/trainers`}
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
@@ -402,8 +403,7 @@ export default function EditTrainerPage() {
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            Back
-          </Link>
+            {L('Back', 'رجوع')}</Link>
         </div>
       </div>
 
@@ -423,13 +423,11 @@ export default function EditTrainerPage() {
         {/* Basic Info */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Basic Information
-          </h2>
+            {L('Basic Information', 'المعلومات الأساسية')}</h2>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Full Name
-              </label>
+                {L('Full Name', 'الاسم الكامل')}</label>
               <input
                 type="text"
                 value={fullName}
@@ -440,20 +438,18 @@ export default function EditTrainerPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Public Name (EN)
-                </label>
+                  {L('Public Name (EN)', 'الاسم المعروض (إنجليزي)')}</label>
                 <input
                   type="text"
                   value={displayNameEn}
                   onChange={(e) => setDisplayNameEn(e.target.value)}
-                  placeholder="Shown on the English trainer page"
+                  placeholder={L('Shown on the English trainer page', 'يظهر في صفحة المدرب الإنجليزية')}
                   className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Public Name (AR)
-                </label>
+                  {L('Public Name (AR)', 'الاسم المعروض (عربي)')}</label>
                 <input
                   type="text"
                   value={displayNameAr}
@@ -467,8 +463,7 @@ export default function EditTrainerPage() {
             <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  About Page Order
-                </label>
+                  {L('About Page Order', 'الترتيب في صفحة «من نحن»')}</label>
                 <input
                   type="number"
                   min="0"
@@ -480,14 +475,12 @@ export default function EditTrainerPage() {
                 />
               </div>
               <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300">
-                Smaller numbers appear first on the About page and trainer listings. Leave empty to place this trainer after ordered profiles.
-              </div>
+                {L('Smaller numbers appear first on the About page and trainer listings. Leave empty to place this trainer after ordered profiles.', 'تظهر الأرقام الأصغر أولاً في صفحة «من نحن» وقائمة المدربين. اترك الحقل فارغاً ليظهر المدرب بعد المرتّبين.')}</div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Email
-                </label>
+                  {L('Email', 'البريد الإلكتروني')}</label>
                 <input
                   type="email"
                   value={trainer.email}
@@ -497,13 +490,12 @@ export default function EditTrainerPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Phone
-                </label>
+                  {L('Phone', 'الهاتف')}</label>
                 <input
                   type="text"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="Phone number"
+                  placeholder={L('Phone number', 'رقم الهاتف')}
                   className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                 />
               </div>
@@ -511,8 +503,7 @@ export default function EditTrainerPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Profile Image URL
-                </label>
+                  {L('Profile Image URL', 'رابط صورة الملف الشخصي')}</label>
                 <input
                   type="text"
                   value={profileImage}
@@ -522,7 +513,7 @@ export default function EditTrainerPage() {
                 />
                 <div className="mt-3 flex items-center gap-3">
                   <label className="inline-flex cursor-pointer items-center rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">
-                    {uploadingImage ? 'Uploading...' : 'Upload Image'}
+                    {uploadingImage ? L('Uploading...', 'جارٍ الرفع...') : L('Upload Image', 'رفع صورة')}
                     <input
                       type="file"
                       accept="image/*"
@@ -536,26 +527,25 @@ export default function EditTrainerPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  User Status
-                </label>
+                  {L('User Status', 'حالة المستخدم')}</label>
                 <select
                   value={userStatus}
                   onChange={(e) => setUserStatus(e.target.value as 'ACTIVE' | 'INACTIVE' | 'SUSPENDED')}
                   className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                 >
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="INACTIVE">INACTIVE</option>
-                  <option value="SUSPENDED">SUSPENDED</option>
+                  <option value="ACTIVE">{adminLabel('ACTIVE', locale)}</option>
+                  <option value="INACTIVE">{adminLabel('INACTIVE', locale)}</option>
+                  <option value="SUSPENDED">{adminLabel('SUSPENDED', locale)}</option>
                 </select>
               </div>
             </div>
             {profileImage && (
               <div>
-                <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">Image Preview</p>
+                <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{L('Image Preview', 'معاينة الصورة')}</p>
                 <div className="relative h-24 w-24 overflow-hidden rounded-full border border-zinc-200 dark:border-zinc-700">
-                  <Image
+                  <AvatarImage
                     src={profileImage}
-                    alt={fullName || 'Trainer profile image'}
+                    name={fullName || L('Trainer profile image', 'صورة المدرب')}
                     fill
                     sizes="96px"
                     className="object-cover"
@@ -569,18 +559,17 @@ export default function EditTrainerPage() {
         {/* Bio */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Biography
-          </h2>
+            {L('Biography', 'النبذة التعريفية')}</h2>
           <div className="mb-6 space-y-4">
             <MarkdownEditor
-              label="Biography (EN)"
+              label={L('Biography (EN)', 'النبذة (إنجليزي)')}
               value={bioEn}
               onChange={setBioEn}
               rows={10}
-              placeholder="Write the English biography in Markdown..."
+              placeholder={L('Write the English biography in Markdown...', 'اكتب النبذة الإنجليزية...')}
             />
             <MarkdownEditor
-              label="Biography (AR)"
+              label={L('Biography (AR)', 'النبذة (عربي)')}
               value={bioAr}
               onChange={setBioAr}
               rows={10}
@@ -588,19 +577,18 @@ export default function EditTrainerPage() {
             />
           </div>
           <MarkdownEditor
-            label="Legacy Biography"
+            label={L('Legacy Biography', 'النبذة القديمة')}
             value={bio}
             onChange={setBio}
             rows={12}
-            placeholder="Optional fallback biography used when localized copy is not available..."
+            placeholder={L('Optional fallback biography used when localized copy is not available...', 'نبذة احتياطية تُستخدم عند عدم توفر ترجمة...')}
           />
         </div>
 
         {/* Expertise */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Areas of Expertise
-          </h2>
+            {L('Areas of Expertise', 'مجالات الخبرة')}</h2>
           <div className="space-y-3">
             <div className="flex gap-2">
               <input
@@ -608,7 +596,7 @@ export default function EditTrainerPage() {
                 value={newExpertise}
                 onChange={(e) => setNewExpertise(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddExpertise())}
-                placeholder="e.g., Italian Cuisine, Baking, Pastry..."
+                placeholder={L('e.g., Italian Cuisine, Baking, Pastry...', 'مثال: المطبخ الإيطالي، الخبز، الحلويات...')}
                 className="flex-1 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               />
               <button
@@ -616,8 +604,7 @@ export default function EditTrainerPage() {
                 onClick={handleAddExpertise}
                 className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
-                Add
-              </button>
+                {L('Add', 'إضافة')}</button>
             </div>
             {expertise.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -644,8 +631,7 @@ export default function EditTrainerPage() {
         {/* Experience */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Years of Experience
-          </h2>
+            {L('Years of Experience', 'سنوات الخبرة')}</h2>
           <input
             type="number"
             value={experience}
@@ -659,13 +645,11 @@ export default function EditTrainerPage() {
         {/* Social Links */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Social Media Links
-          </h2>
+            {L('Social Media Links', 'روابط التواصل الاجتماعي')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Instagram
-              </label>
+                {L('Instagram', 'إنستغرام')}</label>
               <input
                 type="url"
                 value={instagram}
@@ -676,8 +660,7 @@ export default function EditTrainerPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Facebook
-              </label>
+                {L('Facebook', 'فيسبوك')}</label>
               <input
                 type="url"
                 value={facebook}
@@ -688,8 +671,7 @@ export default function EditTrainerPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Twitter
-              </label>
+                {L('Twitter', 'تويتر')}</label>
               <input
                 type="url"
                 value={twitter}
@@ -700,8 +682,7 @@ export default function EditTrainerPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                LinkedIn
-              </label>
+                {L('LinkedIn', 'لينكدإن')}</label>
               <input
                 type="url"
                 value={linkedin}
@@ -715,24 +696,21 @@ export default function EditTrainerPage() {
 
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Trainer Featured Media
-          </h2>
+            {L('Trainer Featured Media', 'الوسائط المميزة للمدرب')}</h2>
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-            Choose whether the public trainer page shows an uploaded image, uploaded video, or embedded YouTube video.
-          </p>
+            {L('Choose whether the public trainer page shows an uploaded image, uploaded video, or embedded YouTube video.', 'اختر ما يظهر في صفحة المدرب العامة: صورة مرفوعة، أو فيديو مرفوع، أو فيديو من يوتيوب.')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Media Type
-              </label>
+                {L('Media Type', 'نوع الوسائط')}</label>
               <select
                 value={featuredMediaType}
                 onChange={(e) => setFeaturedMediaType(e.target.value as 'IMAGE' | 'VIDEO' | 'YOUTUBE')}
                 className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
               >
-                <option value="IMAGE">Image</option>
-                <option value="VIDEO">Video (Upload)</option>
-                <option value="YOUTUBE">YouTube Video</option>
+                <option value="IMAGE">{L('Image', 'صورة')}</option>
+                <option value="VIDEO">{L('Video (Upload)', 'فيديو (رفع)')}</option>
+                <option value="YOUTUBE">{L('YouTube Video', 'فيديو يوتيوب')}</option>
               </select>
             </div>
             <div>
@@ -753,7 +731,7 @@ export default function EditTrainerPage() {
               {featuredMediaType !== 'YOUTUBE' ? (
                 <div className="mt-3 flex items-center gap-3">
                   <label className="inline-flex cursor-pointer items-center rounded-lg border border-blue-900 bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:border-blue-800 dark:text-white dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
-                    {uploadingFeaturedMedia ? 'Uploading...' : featuredMediaType === 'VIDEO' ? 'Upload Video' : 'Upload Image'}
+                    {uploadingFeaturedMedia ? L('Uploading...', 'جارٍ الرفع...') : featuredMediaType === 'VIDEO' ? L('Upload Video', 'رفع فيديو') : L('Upload Image', 'رفع صورة')}
                     <input
                       type="file"
                       accept={featuredMediaType === 'VIDEO' ? 'video/*' : 'image/*'}
@@ -763,7 +741,7 @@ export default function EditTrainerPage() {
                     />
                   </label>
                   <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {featuredMediaType === 'VIDEO' ? 'MP4, MOV, WEBM (max 50MB)' : 'PNG, JPG, WEBP (max 5MB)'}
+                    {featuredMediaType === 'VIDEO' ? L('MP4, MOV, WEBM (max 50MB)', 'MP4, MOV, WEBM (حتى 50 ميغابايت)') : L('PNG, JPG, WEBP (max 5MB)', 'PNG, JPG, WEBP (حتى 5 ميغابايت)')}
                   </span>
                 </div>
               ) : null}
@@ -771,13 +749,13 @@ export default function EditTrainerPage() {
           </div>
           {featuredMediaUrl ? (
             <div className="mt-4">
-              <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">Preview</p>
+              <p className="mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">{L('Preview', 'معاينة')}</p>
               {featuredMediaType === 'YOUTUBE' ? (
                 youtubePreviewUrl ? (
                   <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
                     <iframe
                       src={youtubePreviewUrl}
-                      title="Trainer featured video preview"
+                      title={L('Trainer featured video preview', 'معاينة فيديو المدرب')}
                       className="aspect-video w-full"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -785,8 +763,7 @@ export default function EditTrainerPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-rose-600 dark:text-rose-400">
-                    Enter a valid YouTube URL to preview.
-                  </p>
+                    {L('Enter a valid YouTube URL to preview.', 'أدخل رابط يوتيوب صحيحاً لعرض المعاينة.')}</p>
                 )
               ) : featuredMediaType === 'VIDEO' ? (
                 <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
@@ -800,7 +777,7 @@ export default function EditTrainerPage() {
                 <div className="relative h-44 w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
                   <Image
                     src={featuredMediaUrl}
-                    alt="Trainer featured media"
+                    alt={L('Trainer featured media', 'وسائط المدرب المميزة')}
                     fill
                     sizes="(max-width: 768px) 100vw, 512px"
                     className="object-cover"
@@ -813,15 +790,13 @@ export default function EditTrainerPage() {
 
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-2 text-lg font-semibold text-zinc-900 dark:text-white">
-            Previous Classes on Public Page
-          </h2>
+            {L('Previous Classes on Public Page', 'الورش السابقة في الصفحة العامة')}</h2>
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
             Select which past workshops should appear in the &quot;Previous Classes&quot; section of this trainer&apos;s public profile. Only selected workshops are shown publicly; clear the selection to show none.
           </p>
           {trainerClasses.length === 0 ? (
             <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-              This trainer has no previous published or completed workshops yet.
-            </p>
+              {L('This trainer has no previous published or completed workshops yet.', 'لا توجد ورش سابقة لهذا المدرب بعد.')}</p>
           ) : (
             <>
               <div className="mb-3 flex flex-wrap gap-2">
@@ -830,15 +805,13 @@ export default function EditTrainerPage() {
                   onClick={() => setFeaturedPreviousClassIds(trainerClasses.map((c) => c.id))}
                   className="rounded-lg border border-slate-900 bg-slate-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:border-slate-800 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                 >
-                  Select all
-                </button>
+                  {L('Select all', 'تحديد الكل')}</button>
                 <button
                   type="button"
                   onClick={() => setFeaturedPreviousClassIds([])}
                   className="rounded-lg border border-slate-900 bg-slate-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:border-slate-800 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                 >
-                  Clear
-                </button>
+                  {L('Clear', 'مسح')}</button>
                 <span className="ml-auto self-center text-xs text-zinc-500 dark:text-zinc-400">
                   {featuredPreviousClassIds.length} selected
                 </span>
@@ -902,16 +875,14 @@ export default function EditTrainerPage() {
 
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-white">
-            Trainer Share Tiers
-          </h2>
+            {L('Trainer Share Tiers', 'شرائح نسبة المدرب')}</h2>
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
-            Configure the trainer percentage by participant count. These percentages are used in class settlement after fixed and material costs.
-          </p>
+            {L('Configure the trainer percentage by participant count. These percentages are used in class settlement after fixed and material costs.', 'حدد نسبة المدرب حسب عدد المشاركين. تُستخدم هذه النسب عند تسوية الورشة بعد خصم التكاليف الثابتة والمواد.')}</p>
           <div className="space-y-3">
             {shareTiers.map((tier, index) => (
               <div key={`tier-${index}`} className="grid gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700 sm:grid-cols-[1fr_1fr_1fr_auto]">
                 <label className="text-sm">
-                  <span className="block text-zinc-700 dark:text-zinc-300">Min Participants</span>
+                  <span className="block text-zinc-700 dark:text-zinc-300">{L('Min Participants', 'الحد الأدنى للمشاركين')}</span>
                   <input
                     type="number"
                     min="0"
@@ -927,7 +898,7 @@ export default function EditTrainerPage() {
                   />
                 </label>
                 <label className="text-sm">
-                  <span className="block text-zinc-700 dark:text-zinc-300">Max Participants</span>
+                  <span className="block text-zinc-700 dark:text-zinc-300">{L('Max Participants', 'الحد الأقصى للمشاركين')}</span>
                   <input
                     type="number"
                     min={tier.minParticipants}
@@ -944,12 +915,12 @@ export default function EditTrainerPage() {
                         )
                       )
                     }
-                    placeholder="Leave empty for no upper limit"
+                    placeholder={L('Leave empty for no upper limit', 'اتركه فارغاً إذا لم يوجد حد أقصى')}
                     className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
                   />
                 </label>
                 <label className="text-sm">
-                  <span className="block text-zinc-700 dark:text-zinc-300">Percent</span>
+                  <span className="block text-zinc-700 dark:text-zinc-300">{L('Percent', 'النسبة')}</span>
                   <input
                     type="number"
                     min="0"
@@ -972,8 +943,7 @@ export default function EditTrainerPage() {
                     onClick={() => setShareTiers((prev) => (prev.length > 1 ? prev.filter((_, rowIndex) => rowIndex !== index) : prev))}
                     className="rounded-lg border border-rose-900 bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700 dark:border-rose-800 dark:bg-rose-700 dark:text-white dark:hover:bg-rose-600"
                   >
-                    Remove
-                  </button>
+                    {L('Remove', 'إزالة')}</button>
                 </div>
               </div>
             ))}
@@ -991,8 +961,7 @@ export default function EditTrainerPage() {
               }
               className="rounded-lg border border-slate-900 bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:border-slate-800 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
             >
-              Add Tier
-            </button>
+              {L('Add Tier', 'إضافة شريحة')}</button>
           </div>
         </div>
 
@@ -1006,8 +975,7 @@ export default function EditTrainerPage() {
               className="h-4 w-4 rounded border-zinc-300 text-blue-600 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-600"
             />
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Active Trainer (appears in trainer listings)
-            </span>
+              {L('Active Trainer (appears in trainer listings)', 'مدرب نشط (يظهر في قائمة المدربين)')}</span>
           </label>
         </div>
 
@@ -1018,7 +986,7 @@ export default function EditTrainerPage() {
             disabled={saving}
             className="flex-1 rounded-lg border border-blue-900 bg-zinc-900 px-6 py-3 font-semibold text-white shadow-md shadow-blue-900/20 transition-all hover:bg-zinc-800 hover:shadow-lg hover:shadow-blue-900/30 focus:outline-none focus:ring-2 focus:ring-zinc-400/30 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
-            {saving ? 'Saving...' : 'Save Profile'}
+            {saving ? L('Saving...', 'جارٍ الحفظ...') : L('Save Profile', 'حفظ الملف')}
           </button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 'use client';
 
+import { adminLabel } from '@/lib/adminLabels';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -582,9 +583,9 @@ export default function AdminWhatsAppPageClient({
                     {existsBadge(user.id)}
                   </div>
                   <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                    {user.phoneNumber || '-'} • {user.email}
+                    <bdi dir="ltr">{user.phoneNumber || '-'}</bdi> • {user.email}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{user.role}</p>
+                  <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{adminLabel(user.role, locale)}</p>
                 </div>
               </label>
             );

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import AvatarImage from '@/components/admin/AvatarImage';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { Locale } from '@/lib/locale';
@@ -83,14 +84,16 @@ type OrderDraft = {
 
 const statusFlow: ShopOrderStatus[] = ['PAID', 'PROCESSING', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
-const DATE_TIME_FORMAT: Intl.DateTimeFormatOptions = {
-  timeZone: 'Asia/Muscat',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-};
+function formatDateTime(value: string, locale: Locale): string {
+  return new Date(value).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', {
+    timeZone: 'Asia/Muscat',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export default function ShopOrderDetailsPageClient({
   locale,
@@ -251,7 +254,7 @@ export default function ShopOrderDetailsPageClient({
           href={`/${locale}/admin/shop/orders`}
           className="inline-flex rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
-          <span aria-hidden="true" className="inline-block rtl:rotate-180">←</span> {t.back}
+          <span aria-hidden="true" className="me-1.5 inline-block rtl:rotate-180">←</span>{t.back}
         </Link>
         <div className="flex items-center gap-2">
           <Link
@@ -287,42 +290,42 @@ export default function ShopOrderDetailsPageClient({
       <article className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
         <div className="space-y-1">
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {t.createdAt}: {new Date(order.created_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}
+            {t.createdAt}: {formatDateTime(order.created_at, locale)}
           </p>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {t.paidAt}: {new Date(order.paid_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}
+            {t.paidAt}: {formatDateTime(order.paid_at, locale)}
           </p>
           {order.shipped_at && (
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              {t.shippedAt}: {new Date(order.shipped_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}
+              {t.shippedAt}: {formatDateTime(order.shipped_at, locale)}
             </p>
           )}
           {order.delivered_at && (
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              {t.deliveredAt}: {new Date(order.delivered_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}
+              {t.deliveredAt}: {formatDateTime(order.delivered_at, locale)}
             </p>
           )}
           {order.cancelled_at && (
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              {t.cancelledAt}: {new Date(order.cancelled_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}
+              {t.cancelledAt}: {formatDateTime(order.cancelled_at, locale)}
             </p>
           )}
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{t.customer}</p>
             <div className="flex items-start gap-3">
               {order.user_profile_image ? (
-                <Image
+                <AvatarImage
                   src={order.user_profile_image}
-                  alt={order.user_full_name}
+                  name={order.user_full_name}
                   width={48}
                   height={48}
-                  className="h-12 w-12 rounded-full object-cover ring-2 ring-zinc-200 dark:ring-zinc-700"
+                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-zinc-200 dark:ring-zinc-700"
                 />
               ) : (
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-zinc-200 text-sm font-semibold text-zinc-700 ring-2 ring-zinc-200 dark:bg-zinc-700 dark:text-zinc-200 dark:ring-zinc-700">
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-sm font-semibold text-zinc-700 ring-2 ring-zinc-200 dark:bg-zinc-700 dark:text-zinc-200 dark:ring-zinc-700">
                   {getInitial(order.user_full_name)}
                 </span>
               )}
@@ -358,12 +361,12 @@ export default function ShopOrderDetailsPageClient({
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{t.payment}</p>
             <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.paymentMethod}: {getPaymentMethodLabel(order.payment_method, locale)}</p>
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.subtotal}: {formatAmountWithCurrency(order.subtotal, order.currency)}</p>
+            <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.subtotal}: {formatAmountWithCurrency(order.subtotal, order.currency, { locale })}</p>
             {order.discount_amount > 0 ? (
-              <p className="text-sm text-emerald-700 dark:text-emerald-300">{t.discount}: -{formatAmountWithCurrency(order.discount_amount, order.currency)}</p>
+              <p className="text-sm text-emerald-700 dark:text-emerald-300">{t.discount}: -{formatAmountWithCurrency(order.discount_amount, order.currency, { locale })}</p>
             ) : null}
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.shipping}: {formatAmountWithCurrency(order.shipping_fee, order.currency)}</p>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t.total}: {formatAmountWithCurrency(order.total_amount, order.currency)}</p>
+            <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.shipping}: {formatAmountWithCurrency(order.shipping_fee, order.currency, { locale })}</p>
+            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t.total}: {formatAmountWithCurrency(order.total_amount, order.currency, { locale })}</p>
             {order.promo_code ? (
               <p className="text-sm text-zinc-700 dark:text-zinc-300">{t.promoCode}: {order.promo_code}</p>
             ) : null}
@@ -516,8 +519,8 @@ export default function ShopOrderDetailsPageClient({
                   </div>
                 </div>
                 <p className="text-zinc-700 dark:text-zinc-300">{t.qty}: {item.quantity}</p>
-                <p className="text-zinc-700 dark:text-zinc-300">{t.unitPrice}: {formatAmountWithCurrency(item.unit_price, order.currency)}</p>
-                <p className="font-semibold text-zinc-900 dark:text-zinc-100">{t.lineTotal}: {formatAmountWithCurrency(item.line_total, order.currency)}</p>
+                <p className="text-zinc-700 dark:text-zinc-300">{t.unitPrice}: {formatAmountWithCurrency(item.unit_price, order.currency, { locale })}</p>
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">{t.lineTotal}: {formatAmountWithCurrency(item.line_total, order.currency, { locale })}</p>
               </div>
             ))}
           </div>
@@ -541,7 +544,7 @@ export default function ShopOrderDetailsPageClient({
                     <span className="font-semibold">{statusLabelMap[entry.next_status][locale]}</span>
                   </p>
                   {entry.note && <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">{entry.note}</p>}
-                  <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">{new Date(entry.created_at).toLocaleString(locale === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB', DATE_TIME_FORMAT)}</p>
+                  <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">{formatDateTime(entry.created_at, locale)}</p>
                 </div>
               ))}
             </div>

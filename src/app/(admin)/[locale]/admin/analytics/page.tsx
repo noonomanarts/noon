@@ -1,6 +1,6 @@
 import { readSessionUserId } from '@/lib/sessionToken';
+import AvatarImage from '@/components/admin/AvatarImage';
 import Link from 'next/link';
-import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FiActivity, FiCreditCard, FiPackage, FiShoppingBag, FiTrendingUp, FiUsers } from 'react-icons/fi';
@@ -100,7 +100,7 @@ export default async function AdminAnalyticsPage({
     CANCELLED: { en: 'Cancelled', ar: 'ملغي', color: 'bg-rose-500' },
   };
 
-  const formatMoney = (value: number) => formatAmountWithCurrency(value, 'OMR');
+  const formatMoney = (value: number) => formatAmountWithCurrency(value, 'OMR', { locale });
 
   const getProductsSummary = (names: string[]) => {
     if (names.length === 0) return '—';
@@ -155,11 +155,9 @@ export default async function AdminAnalyticsPage({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-white sm:text-2xl">{t.title}</h1>
-      </div>
+      <h1 className="text-xl font-bold text-zinc-900 dark:text-white sm:text-2xl">{t.title}</h1>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {kpiCards.map((card) => (
           <article key={card.label} className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-start justify-between gap-1.5">
@@ -266,7 +264,7 @@ export default async function AdminAnalyticsPage({
                         <div className="flex items-center gap-2">
                           <span className="relative h-7 w-7 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
                             {order.user_profile_image ? (
-                              <Image src={order.user_profile_image} alt={order.user_full_name} fill sizes="28px" className="object-cover" />
+                              <AvatarImage src={order.user_profile_image} name={order.user_full_name} fill sizes="28px" className="object-cover" />
                             ) : (
                               <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-zinc-700 dark:text-zinc-200">
                                 {order.user_full_name.charAt(0).toUpperCase()}

@@ -1,5 +1,6 @@
 'use client';
 
+import { currencyLabel } from '@/lib/formatNumber';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getPaymentMethodLabel } from '@/lib/paymentMethod';
 import type { Gender } from '@/lib/db/types';
@@ -225,19 +226,19 @@ export default function AdminClassMemberWalletPanel({
   }, [query, users]);
 
   const t = {
-    title: isArabic ? 'تسجيل العميل + إدارة المحفظة للكلاس' : 'Class Enrollment + Wallet Operations',
+    title: isArabic ? 'تسجيل العميل + إدارة المحفظة للورشة' : 'Class Enrollment + Wallet Operations',
     subtitle: isArabic
-      ? 'اختر عميلاً، ثم نفّذ شحن المحفظة، خصم الرصيد، أو تسجيله مباشرة في هذا الكلاس مع الخصم.'
+      ? 'اختر عميلاً، ثم نفّذ شحن المحفظة، خصم الرصيد، أو تسجيله مباشرة في هذه الورشة مع الخصم.'
       : 'Select a customer, then top-up wallet, deduct wallet, or enroll directly into this class with payment deduction.',
     userSearch: isArabic ? 'بحث عميل (الاسم/الإيميل/الهاتف)' : 'Search customer (name/email/phone)',
     selectUser: isArabic ? 'اختر العميل' : 'Select customer',
     classSeats: isArabic ? 'المقاعد المتاحة' : 'Available seats',
-    classPrice: isArabic ? 'سعر الكلاس' : 'Class price',
+    classPrice: isArabic ? 'سعر الورشة' : 'Class price',
     action: isArabic ? 'العملية' : 'Action',
     paymentMethod: isArabic ? 'طريقة الدفع' : 'Payment option',
     topup: isArabic ? 'شحن محفظة العميل' : 'Top-up customer wallet',
     deduct: isArabic ? 'خصم من المحفظة' : 'Deduct from wallet',
-    enrollDeduct: isArabic ? 'تسجيل بالكلاس + خصم' : 'Enroll in class + deduct',
+    enrollDeduct: isArabic ? 'تسجيل بالورشة + خصم' : 'Enroll in class + deduct',
     amount: isArabic ? 'المبلغ' : 'Amount',
     description: isArabic ? 'الوصف' : 'Description',
     participantName: isArabic ? 'اسم المشارك' : 'Participant name',
@@ -456,7 +457,7 @@ export default function AdminClassMemberWalletPanel({
         </div>
         <div className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-950/50">
           <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">{t.classPrice}</p>
-          <p className="mt-2 text-lg font-semibold text-zinc-900 dark:text-zinc-100">{classPrice.toFixed(3)} {currency}</p>
+          <p className="mt-2 text-lg font-semibold text-zinc-900 dark:text-zinc-100">{classPrice.toFixed(3)} {currencyLabel(currency, locale)}</p>
         </div>
       </div>
 
@@ -543,7 +544,7 @@ export default function AdminClassMemberWalletPanel({
         ) : null}
 
         <label className="space-y-1 text-sm">
-          <span className="text-zinc-600 dark:text-zinc-300">{t.amount} ({currency})</span>
+          <span className="text-zinc-600 dark:text-zinc-300">{t.amount} ({currencyLabel(currency, locale)})</span>
           <input
             type="number"
             min="0"

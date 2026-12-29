@@ -1,5 +1,7 @@
 'use client';
 
+import { adminLabel } from '@/lib/adminLabels';
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Locale } from '@/lib/locale';
@@ -49,7 +51,7 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
     notes: isAr ? 'ملاحظات' : 'Notes',
     pkgName: isAr ? 'اسم الباقة' : 'Package name',
     pkgDesc: isAr ? 'الوصف' : 'Description',
-    price: isAr ? 'السعر (OMR)' : 'Price (OMR)',
+    price: isAr ? 'السعر (ريال)' : 'Price (OMR)',
     addPkg: isAr ? 'إضافة باقة' : 'Add package',
     savePkgs: isAr ? 'حفظ الإيراد' : 'Save revenue',
     revenueHint: isAr
@@ -69,16 +71,16 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
     const res = await fetch(url, opts);
     setBusy(false);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { setError(data.error || 'Failed'); return null; }
+    if (!res.ok) { setError(data.error || (isAr ? 'تعذّر الحفظ. حاول مرة أخرى.' : 'Could not save. Please try again.')); return null; }
     if (data.order) setOrder(data.order);
     router.refresh();
     return data;
   }
 
   return (
-    <div className="p-4 sm:p-6">
+    <div>
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">{order.companyName} <span className="text-purple-600">#{order.invoiceNumber}</span></h1>
+        <h1 className="text-xl font-bold">{order.companyName} <span className="text-[color:var(--admin-accent)]">#{order.invoiceNumber}</span></h1>
         <div className="flex gap-2 text-xs">
           {closed && <span className="rounded-full bg-zinc-600 px-3 py-1 text-white">{t.closed}</span>}
           {order.isPaid && <span className="rounded-full bg-green-600 px-3 py-1 text-white">{t.paid}</span>}
@@ -86,9 +88,9 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label={t.total} value={`${order.totalAmount.toFixed(3)} ${order.currency}`} />
-        <Stat label={t.cost} value={`${order.totalCost.toFixed(3)} ${order.currency}`} />
-        <Stat label={t.profit} value={`${order.profit.toFixed(3)} ${order.currency}`} />
+        <Stat label={t.total} value={`${formatAmountWithCurrency(order.totalAmount, order.currency, { locale })}`} />
+        <Stat label={t.cost} value={`${formatAmountWithCurrency(order.totalCost, order.currency, { locale })}`} />
+        <Stat label={t.profit} value={`${formatAmountWithCurrency(order.profit, order.currency, { locale })}`} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -101,7 +103,7 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-sm">{t.markPaid}:</span>
           {PAYMENT_METHODS.map((m) => (
-            <button key={m} disabled={busy} onClick={() => api(`/api/admin/companies/${order.id}/mark-paid`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: m }) })} className="rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs">{m.replace('_', ' ')}</button>
+            <button key={m} disabled={busy} onClick={() => api(`/api/admin/companies/${order.id}/mark-paid`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: m }) })} className="rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs">{adminLabel(m, locale)}</button>
           ))}
         </div>
       )}
@@ -132,13 +134,13 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
                 <input value={p.description} onChange={(e) => setPkgRows((arr) => arr.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} placeholder={t.pkgDesc} className="rounded-lg border border-[color:var(--border)] bg-transparent px-3 py-2" />
                 <input type="number" min="1" value={p.quantity} onChange={(e) => setPkgRows((arr) => arr.map((x, j) => j === i ? { ...x, quantity: Number(e.target.value) } : x))} aria-label={t.qty} title={t.qty} className="rounded-lg border border-[color:var(--border)] bg-transparent px-3 py-2" />
                 <input type="number" min="0" step="0.001" value={p.price} onChange={(e) => setPkgRows((arr) => arr.map((x, j) => j === i ? { ...x, price: Number(e.target.value) } : x))} aria-label={t.price} title={t.price} className="rounded-lg border border-[color:var(--border)] bg-transparent px-3 py-2" />
-                <button onClick={() => setPkgRows((arr) => arr.length > 1 ? arr.filter((_, j) => j !== i) : arr)} className="px-2 text-red-500">x</button>
+                <button onClick={() => setPkgRows((arr) => arr.length > 1 ? arr.filter((_, j) => j !== i) : arr)} aria-label={isAr ? 'حذف' : 'Remove'} className="min-h-10 px-3 text-red-600">×</button>
               </div>
             ))}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <button onClick={() => setPkgRows((arr) => [...arr, { name: '', description: '', quantity: 1, price: 0 }])} className="text-sm text-purple-600">+ {t.addPkg}</button>
+              <button onClick={() => setPkgRows((arr) => [...arr, { name: '', description: '', quantity: 1, price: 0 }])} className="text-sm text-[color:var(--admin-accent)]">+ {t.addPkg}</button>
               <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold">{t.total}: {pkgTotal.toFixed(3)} {order.currency}</span>
+                <span className="text-sm font-semibold">{t.total}: {formatAmountWithCurrency(pkgTotal, order.currency, { locale })}</span>
                 <button
                   disabled={busy}
                   onClick={() => api(`/api/admin/companies/${order.id}`, {
@@ -161,7 +163,7 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
         {order.costs.map((c) => (
           <div key={c.id} className="flex items-center justify-between border-b border-[color:var(--border)] py-1.5 last:border-0">
             <span>{c.title} <span className="text-[color:var(--text-muted)]">({c.costType === 'INVENTORY_CUT' ? `${c.inventoryItemName} · ${c.amount.toFixed(3)}` : t.direct})</span></span>
-            <span className="flex gap-3">{c.amount.toFixed(3)} {!closed && <button onClick={() => api(`/api/admin/companies/${order.id}/costs?costId=${c.id}`, { method: 'DELETE' })} className="text-red-500">x</button>}</span>
+            <span className="flex gap-3">{c.amount.toFixed(3)} {!closed && <button onClick={() => api(`/api/admin/companies/${order.id}/costs?costId=${c.id}`, { method: 'DELETE' })} aria-label={isAr ? 'حذف' : 'Remove'} className="min-h-8 px-2 text-red-600">×</button>}</span>
           </div>
         ))}
         {!closed && (
@@ -192,8 +194,8 @@ export default function CompanyDetailClient({ locale, order: initial, inventory 
       <div className="rounded-xl border border-[color:var(--border)] p-3 text-sm">
         {order.attachments.map((a) => (
           <div key={a.id} className="flex justify-between py-1">
-            <a href={a.fileUrl} target="_blank" rel="noreferrer" className="text-purple-600">{a.fileName}</a>
-            <button onClick={() => api(`/api/admin/companies/${order.id}/attachments?attachmentId=${a.id}`, { method: 'DELETE' })} className="text-red-500">x</button>
+            <a href={a.fileUrl} target="_blank" rel="noreferrer" className="text-[color:var(--admin-accent)]">{a.fileName}</a>
+            <button onClick={() => api(`/api/admin/companies/${order.id}/attachments?attachmentId=${a.id}`, { method: 'DELETE' })} aria-label={isAr ? 'حذف' : 'Remove'} className="min-h-8 px-2 text-red-600">×</button>
           </div>
         ))}
         <input type="file" disabled={busy} onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const fd = new FormData(); fd.append('file', f); await api(`/api/admin/companies/${order.id}/attachments`, { method: 'POST', body: fd }); }} className="mt-2 text-xs" />

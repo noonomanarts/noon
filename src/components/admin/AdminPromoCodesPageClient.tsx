@@ -1,5 +1,7 @@
 'use client';
 
+import { formatNoonDateTimeLocalInput, noonDateTimeLocalInputToIso } from '@/lib/dateTime';
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import { useCallback, useEffect, useState } from 'react';
 import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiTag } from 'react-icons/fi';
 import type { Locale } from '@/lib/locale';
@@ -48,7 +50,7 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
     minOrder: isAr ? 'الحد الأدنى للطلب' : 'Min. Order (OMR)',
     startsAt: isAr ? 'تاريخ البدء' : 'Starts At',
     expiresAt: isAr ? 'تاريخ الانتهاء' : 'Expires At',
-    used: isAr ? 'مستخدم' : 'Used',
+    used: isAr ? 'مرات الاستخدام' : 'Used',
     status: isAr ? 'الحالة' : 'Status',
     active: isAr ? 'نشط' : 'Active',
     inactive: isAr ? 'معطّل' : 'Inactive',
@@ -98,8 +100,8 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
       discountValue: c.discountValue,
       maxUses: c.maxUses,
       minOrderAmount: c.minOrderAmount,
-      startsAt: c.startsAt ? c.startsAt.slice(0, 16) : null,
-      expiresAt: c.expiresAt ? c.expiresAt.slice(0, 16) : null,
+      startsAt: formatNoonDateTimeLocalInput(c.startsAt) || null,
+      expiresAt: formatNoonDateTimeLocalInput(c.expiresAt) || null,
     });
     setError(null);
   }
@@ -110,9 +112,9 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
   }
 
   async function handleSave() {
-    if (!form.code.trim()) { setError('Code is required'); return; }
-    if (form.discountValue <= 0) { setError('Discount value must be positive'); return; }
-    if (form.discountType === 'PERCENTAGE' && form.discountValue > 100) { setError('Percentage cannot exceed 100'); return; }
+    if (!form.code.trim()) { setError(isAr ? 'أدخل كود الخصم.' : 'Enter a code.'); return; }
+    if (form.discountValue <= 0) { setError(isAr ? 'يجب أن تكون قيمة الخصم أكبر من صفر.' : 'The discount must be more than zero.'); return; }
+    if (form.discountType === 'PERCENTAGE' && form.discountValue > 100) { setError(isAr ? 'لا يمكن أن تتجاوز النسبة 100%.' : 'The percentage cannot be more than 100.'); return; }
 
     setSaving(true);
     setError(null);
@@ -120,8 +122,8 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
       const payload = {
         ...form,
         maxUses: form.maxUses || null,
-        startsAt: form.startsAt || null,
-        expiresAt: form.expiresAt || null,
+        startsAt: noonDateTimeLocalInputToIso(form.startsAt),
+        expiresAt: noonDateTimeLocalInputToIso(form.expiresAt),
       };
 
       if (editing === 'new') {
@@ -151,14 +153,18 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
   }
 
   async function handleToggleActive(c: PromoCode) {
+    setError(null);
     try {
-      await fetch('/api/admin/promo-codes', {
+      const r = await fetch('/api/admin/promo-codes', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: c.id, isActive: !c.isActive }),
       });
+      if (!r.ok) throw new Error();
       await fetchCodes();
-    } catch { /* ignore */ }
+    } catch {
+      setError(isAr ? 'تعذر تغيير حالة الكود. حاول مرة أخرى.' : 'The code status was not changed. Try again.');
+    }
   }
 
   async function handleDelete(id: string) {
@@ -170,10 +176,14 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
       tone: 'danger',
     });
     if (!confirmed) return;
+    setError(null);
     try {
-      await fetch(`/api/admin/promo-codes?id=${id}`, { method: 'DELETE' });
+      const r = await fetch(`/api/admin/promo-codes?id=${id}`, { method: 'DELETE' });
+      if (!r.ok) throw new Error();
       await fetchCodes();
-    } catch { /* ignore */ }
+    } catch {
+      setError(isAr ? 'تعذر حذف الكود. حاول مرة أخرى.' : 'The code was not deleted. Try again.');
+    }
   }
 
   function getStatus(c: PromoCode): { label: string; color: string } {
@@ -195,11 +205,10 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
         </div>
         <button
           onClick={startNew}
-          className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700"
         >
           <FiPlus className="size-3.5" />
-          <span className="hidden sm:inline">{t.addNew}</span>
-          <span className="sm:hidden">{isAr ? 'إضافة' : 'Add'}</span>
+          <span>{t.addNew}</span>
         </button>
       </div>
 
@@ -238,14 +247,14 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
                 className={inputCls}
               >
                 <option value="PERCENTAGE">{t.percentage} (%)</option>
-                <option value="FIXED">{t.fixed} (OMR)</option>
+                <option value="FIXED">{t.fixed} ({isAr ? 'ريال' : 'OMR'})</option>
               </select>
             </div>
 
             {/* Discount value */}
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                {t.value} {form.discountType === 'PERCENTAGE' ? '(%)' : '(OMR)'}
+                {t.value} {form.discountType === 'PERCENTAGE' ? '(%)' : isAr ? '(ريال)' : '(OMR)'}
               </label>
               <input
                 type="number"
@@ -340,10 +349,10 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
             <thead>
               <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
                 <th className="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide">{t.code}</th>
-                <th className="hidden px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide sm:table-cell">{t.type}</th>
+                <th className="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide">{t.type}</th>
                 <th className="px-3 py-3 text-start text-xs font-semibold uppercase tracking-wide">{t.value}</th>
-                <th className="hidden px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide md:table-cell">{t.used}</th>
-                <th className="hidden px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide md:table-cell">{t.maxUses}</th>
+                <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide sm:max-md:hidden">{t.used}</th>
+                <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide sm:max-md:hidden">{t.maxUses}</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide">{t.status}</th>
                 <th className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-wide">{t.actions}</th>
               </tr>
@@ -354,14 +363,14 @@ export default function AdminPromoCodesPageClient({ locale }: { locale: Locale }
                 return (
                   <tr key={c.id} className="transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                     <td className="px-3 py-3 text-xs font-mono font-semibold text-zinc-900 dark:text-white">{c.code}</td>
-                    <td className="hidden px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400 sm:table-cell">
+                    <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400">
                       {c.discountType === 'PERCENTAGE' ? t.percentage : t.fixed}
                     </td>
                     <td className="px-3 py-3 text-xs font-semibold text-zinc-900 dark:text-white">
-                      {c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : `${c.discountValue} OMR`}
+                      {c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : formatAmountWithCurrency(c.discountValue, 'OMR', { locale: isAr ? 'ar' : 'en' })}
                     </td>
-                    <td className="hidden px-3 py-3 text-center text-xs text-zinc-600 dark:text-zinc-400 md:table-cell">{c.timesUsed}</td>
-                    <td className="hidden px-3 py-3 text-center text-xs text-zinc-600 dark:text-zinc-400 md:table-cell">
+                    <td className="px-3 py-3 text-center text-xs text-zinc-600 dark:text-zinc-400 sm:max-md:hidden">{c.timesUsed}</td>
+                    <td className="px-3 py-3 text-center text-xs text-zinc-600 dark:text-zinc-400 sm:max-md:hidden">
                       {c.maxUses ?? t.unlimited}
                     </td>
                     <td className="px-3 py-3 text-center">

@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyLabel } from '@/lib/formatNumber';
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import type { ShopProduct } from "@/lib/db/types";
@@ -800,7 +801,7 @@ export default function PrintLabelsClient({ locale, products }: Props) {
                       {isArabic ? product.name_ar : product.name_en}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {product.price.toFixed(3)} {product.currency}
+                      {product.price.toFixed(3)} {currencyLabel(product.currency, locale)}
                       {product.sku && ` • ${product.sku}`}
                     </p>
                   </div>
@@ -850,7 +851,7 @@ export default function PrintLabelsClient({ locale, products }: Props) {
                         {isArabic ? item.product.name_ar : item.product.name_en}
                       </p>
                       <p className="text-xs text-zinc-500">
-                        {item.product.price.toFixed(3)} {item.product.currency}
+                        {item.product.price.toFixed(3)} {currencyLabel(item.product.currency, locale)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

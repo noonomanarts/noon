@@ -354,7 +354,7 @@ export default function NewShopOrderClient({ locale }: { locale: Locale }) {
                         {isArabic ? product.name_ar : product.name_en}
                       </p>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {t.price}: {formatAmountWithCurrency(product.price, product.currency)} • {t.stock}: {product.stock_quantity}
+                        {t.price}: {formatAmountWithCurrency(product.price, product.currency, { locale })} • {t.stock}: {product.stock_quantity}
                       </p>
                     </div>
                     <button
@@ -386,8 +386,8 @@ export default function NewShopOrderClient({ locale }: { locale: Locale }) {
                         {line.product ? (isArabic ? line.product.name_ar : line.product.name_en) : '—'}
                       </p>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {formatAmountWithCurrency(line.unitPrice, currency)} × {line.quantity} ={' '}
-                        <strong>{formatAmountWithCurrency(line.lineTotal, currency)}</strong>
+                        {formatAmountWithCurrency(line.unitPrice, currency, { locale })} × {line.quantity} ={' '}
+                        <strong>{formatAmountWithCurrency(line.lineTotal, currency, { locale })}</strong>
                       </p>
                     </div>
                     <input
@@ -522,17 +522,17 @@ export default function NewShopOrderClient({ locale }: { locale: Locale }) {
           <section className="space-y-2 rounded-xl border border-zinc-200 bg-white p-5 text-sm dark:border-zinc-700 dark:bg-zinc-900">
             <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-300">
               <span>{t.subtotal}</span>
-              <span>{formatAmountWithCurrency(subtotal, currency)}</span>
+              <span>{formatAmountWithCurrency(subtotal, currency, { locale })}</span>
             </div>
             {fulfillmentType === 'DELIVERY' && (
               <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-300">
                 <span>{t.shippingFee}</span>
-                <span>{formatAmountWithCurrency(shippingFeeNumber, currency)}</span>
+                <span>{formatAmountWithCurrency(shippingFeeNumber, currency, { locale })}</span>
               </div>
             )}
             <div className="flex items-center justify-between border-t border-zinc-200 pt-2 text-base font-bold text-zinc-900 dark:border-zinc-700 dark:text-white">
               <span>{t.total}</span>
-              <span>{formatAmountWithCurrency(totalAmount, currency)}</span>
+              <span>{formatAmountWithCurrency(totalAmount, currency, { locale })}</span>
             </div>
 
             <button

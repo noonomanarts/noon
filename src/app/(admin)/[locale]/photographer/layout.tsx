@@ -8,6 +8,7 @@ import LocaleSwitcher from "@/components/site/LocaleSwitcher";
 import AdminProfileMenu from "@/components/admin/AdminProfileMenu";
 import AdminNotificationCenter from "@/components/admin/AdminNotificationCenter";
 import MobileSidebar from "@/components/admin/MobileSidebar";
+import AdminTableLabels from "@/components/admin/AdminTableLabels";
 import DashboardSidebar from "@/components/admin/DashboardSidebar";
 import OverlayScrollArea from "@/components/site/OverlayScrollArea";
 import { isPhotographerDashboardRole } from "@/lib/db/photographer";
@@ -89,6 +90,7 @@ export default async function PhotographerLayout({
 
   return (
     <div className="admin-panel flex min-h-dvh overflow-hidden bg-zinc-100 dark:bg-zinc-950" lang={locale} dir={dir}>
+      <AdminTableLabels />
       <DashboardSidebar
         locale={locale}
         menuItems={menuItems}

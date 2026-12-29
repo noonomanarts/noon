@@ -845,7 +845,7 @@ export default function EditClassPage() {
   const allGalleryImages = [...formData.images, ...formData.newImageUrls];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       {/* Notification */}
       {notification.show && (
         <div

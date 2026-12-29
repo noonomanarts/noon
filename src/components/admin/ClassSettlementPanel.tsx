@@ -192,7 +192,7 @@ export default function ClassSettlementPanel({
   const [success, setSuccess] = useState<string | null>(null);
 
   const t = {
-    title: isArabic ? 'إدارة إغلاق الكلاس والتسوية' : 'Class Closure & Settlement',
+    title: isArabic ? 'إدارة إغلاق الورشة والتسوية' : 'Class Closure & Settlement',
     subtitle: isArabic
       ? 'من هنا تراجع المشتركين، تضيف المصاريف، ثم تغلق الورشة ليتم تسجيل المستحقات والحسابات والمخزون تلقائياً.'
       : 'Review participants, record expenses, then close the workshop to post payouts, finance entries, and inventory usage automatically.',
@@ -280,7 +280,7 @@ export default function ClassSettlementPanel({
     remainingAfterCosts: isArabic ? 'المتبقي لنون' : 'Remaining for Noon',
     closed: isArabic ? 'مغلق' : 'Closed',
     open: isArabic ? 'مفتوح' : 'Open',
-    noParticipants: isArabic ? 'لا يوجد مشاركون مدفوعون لهذا الكلاس حتى الآن.' : 'No paid participants for this class yet.',
+    noParticipants: isArabic ? 'لا يوجد مشاركون مدفوعون لهذه الورشة حتى الآن.' : 'No paid participants for this class yet.',
     removeFromWorkshop: isArabic ? 'إزالة فقط من الورشة' : 'Remove only',
     removeAndRefund: isArabic ? 'إزالة مع إرجاع للمحفظة' : 'Remove + refund',
     participantSectionHint: isArabic
@@ -331,7 +331,7 @@ export default function ClassSettlementPanel({
     reprocessNone: isArabic ? 'جميع المستحقات والحسابات مسجلة بالفعل.' : 'All wallet credits and finance entries are already processed.',
   };
 
-  const formatMoney = (value: number, currency: string) => formatAmountWithCurrency(value, currency);
+  const formatMoney = (value: number, currency: string) => formatAmountWithCurrency(value, currency, { locale });
 
   const formatDateTime = (value: string | null | undefined) => {
     if (!value) return '—';
@@ -1549,7 +1549,7 @@ export default function ClassSettlementPanel({
                     <dd className="font-medium text-zinc-900 dark:text-zinc-100" dir="ltr">
                       {selectedParticipant.customerPhone ? (
                         <a href={`tel:${selectedParticipant.customerPhone}`} className="underline decoration-dotted underline-offset-4">
-                          {selectedParticipant.customerPhone}
+                          <bdi dir="ltr">{selectedParticipant.customerPhone}</bdi>
                         </a>
                       ) : (
                         '—'
