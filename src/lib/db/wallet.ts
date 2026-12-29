@@ -103,9 +103,16 @@ export async function getWalletByUserId(userId: string): Promise<Wallet | null> 
 
 export async function createWallet(userId: string, currency = 'OMR'): Promise<Wallet> {
   const result = await pool.query(
-    'INSERT INTO wallets (user_id, balance, available_balance, currency) VALUES ($1, 0, 0, $2) RETURNING *',
+    `INSERT INTO wallets (user_id, balance, available_balance, currency) VALUES ($1, 0, 0, $2)
+     ON CONFLICT (user_id) DO NOTHING RETURNING *`,
     [userId, currency]
   );
+  if (!result.rows[0]) {
+    // Another request created it first (the header and a page can both ask at once).
+    const existing = await getWalletByUserId(userId);
+    if (!existing) throw new Error('Wallet could not be created');
+    return existing;
+  }
   return {
     ...result.rows[0],
     balance: parseFloat(result.rows[0].balance as string),
