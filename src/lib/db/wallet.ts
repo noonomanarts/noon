@@ -1663,6 +1663,43 @@ export async function getWalletTopupAnalyticsSummary(): Promise<{
   };
 }
 
+/** Tells the customer and the admins that money was added to a wallet. Never throws. */
+export async function sendWalletTopupPaidNotifications(payment: WalletTopupPayment): Promise<void> {
+  const amount = Number(payment.amount);
+
+  try {
+    const wallet = await getWalletByUserId(payment.user_id);
+    await sendUserTransactionWhatsApp({
+      userId: payment.user_id,
+      key: 'wallet_topup_paid',
+      vars: {
+        reference: payment.reference,
+        amount,
+        currency: String(wallet?.currency || payment.currency || 'OMR'),
+        balance: wallet?.balance ?? amount,
+      },
+    });
+  } catch (error) {
+    console.error('Failed to send wallet top-up WhatsApp message:', error);
+  }
+
+  try {
+    const owner = await getUserById(payment.user_id);
+    await sendPaymentAdminNotifications({
+      source: 'walletTopup',
+      entityId: payment.id,
+      reference: payment.reference,
+      amount,
+      currency: payment.currency,
+      customerName: owner?.fullName ?? null,
+      paymentMethod: payment.gateway,
+      adminPath: '/admin/payments',
+    });
+  } catch (error) {
+    console.error('Failed to send admin wallet top-up alerts:', error);
+  }
+}
+
 export async function updateWalletTopupPaymentStatus(data: {
   reference: string;
   status: WalletTopupPaymentStatus;
@@ -1673,13 +1710,7 @@ export async function updateWalletTopupPaymentStatus(data: {
   await ensureWalletTopupPaymentsTable();
 
   const client = await pool.connect();
-  let topupWhatsappPayload: {
-    userId: string;
-    reference: string;
-    amount: number;
-    currency: string;
-    balance: number;
-  } | null = null;
+  let shouldNotify = false;
 
   try {
     await client.query('BEGIN');
@@ -1791,13 +1822,9 @@ export async function updateWalletTopupPaymentStatus(data: {
         console.error('Failed to emit user wallet event after top-up payment:', eventError);
       }
 
-      topupWhatsappPayload = {
-        userId: wallet.user_id,
-        reference: updatedPayment.reference,
-        amount: paymentAmount,
-        currency: String(wallet.currency || updatedPayment.currency || 'OMR'),
-        balance: newBalance,
-      };
+      // Money for a cart order leaves the wallet again at once: the order sends
+      // its own messages, and "wallet topped up" would only confuse.
+      shouldNotify = !nextMetadata.cartOrder;
     }
 
     await client.query('COMMIT');
@@ -1808,37 +1835,8 @@ export async function updateWalletTopupPaymentStatus(data: {
       console.error('Failed to emit payments_updated event:', eventError);
     }
 
-    if (topupWhatsappPayload) {
-      void sendUserTransactionWhatsApp({
-        userId: topupWhatsappPayload.userId,
-        key: 'wallet_topup_paid',
-        vars: {
-          reference: topupWhatsappPayload.reference,
-          amount: topupWhatsappPayload.amount,
-          currency: topupWhatsappPayload.currency,
-          balance: topupWhatsappPayload.balance,
-        },
-      }).catch((error) => {
-        console.error('Failed to send wallet top-up WhatsApp message:', error);
-      });
-
-      void (async () => {
-        try {
-          const owner = await getUserById(topupWhatsappPayload.userId);
-          await sendPaymentAdminNotifications({
-            source: 'walletTopup',
-            entityId: updatedPayment.id,
-            reference: updatedPayment.reference,
-            amount: topupWhatsappPayload.amount,
-            currency: topupWhatsappPayload.currency,
-            customerName: owner?.fullName ?? null,
-            paymentMethod: updatedPayment.gateway,
-            adminPath: '/admin/payments',
-          });
-        } catch (error) {
-          console.error('Failed to send admin wallet top-up alerts:', error);
-        }
-      })();
+    if (shouldNotify) {
+      void sendWalletTopupPaidNotifications(updatedPayment);
     }
 
     return {

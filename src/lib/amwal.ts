@@ -208,13 +208,13 @@ function buildOutgoingSecureHash(config: Omit<AmwalSmartBoxConfig, 'SecureHash'>
 function buildOrderItems(input: {
   amount: number;
   reference: string;
-  purpose: 'WALLET_TOPUP' | 'EVENT_BOOKING' | 'CLASS_BOOKING';
+  purpose: 'WALLET_TOPUP' | 'CART_ORDER' | 'EVENT_BOOKING' | 'CLASS_BOOKING';
   bookingNumber?: string;
 }): AmwalOrderItem[] {
-  if (input.purpose === 'WALLET_TOPUP') {
+  if (input.purpose === 'WALLET_TOPUP' || input.purpose === 'CART_ORDER') {
     return [
       {
-        Name: 'Wallet Top Up',
+        Name: input.purpose === 'CART_ORDER' ? 'Noon Order' : 'Wallet Top Up',
         DescriptionOne: `Reference: ${input.reference}`,
         DescriptionTwo: 'Quantity: 1',
         Price: formatOmrPrice(input.amount),
@@ -249,7 +249,7 @@ export function prepareAmwalPayment(input: {
   currency: string;
   reference: string;
   locale: string;
-  purpose: 'WALLET_TOPUP' | 'EVENT_BOOKING' | 'CLASS_BOOKING';
+  purpose: 'WALLET_TOPUP' | 'CART_ORDER' | 'EVENT_BOOKING' | 'CLASS_BOOKING';
   contact: BillingContact;
   bookingNumber?: string;
 }): AmwalPreparedPayment {

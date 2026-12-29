@@ -6,6 +6,7 @@ import { getSessionUserById } from '@/lib/db/users';
 import { updateWalletTopupPaymentStatus } from '@/lib/db/wallet';
 import type { WalletTopupPaymentStatus } from '@/lib/db/types';
 import { isPaymentSandboxEnabled } from '@/lib/amwal';
+import { tryCompleteCardOrder, withoutCartOrder } from '@/lib/cardOrderPayment';
 
 const allowedStatuses = new Set<WalletTopupPaymentStatus>(['PAID', 'FAILED', 'CANCELLED']);
 
@@ -117,7 +118,11 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ payment });
+    if (payment.status === 'PAID') {
+      await tryCompleteCardOrder(payment.reference);
+    }
+
+    return NextResponse.json({ payment: withoutCartOrder(payment) });
   } catch (error) {
     console.error('Error completing sandbox top-up payment:', error);
 

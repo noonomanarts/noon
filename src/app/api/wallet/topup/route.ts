@@ -55,6 +55,8 @@ export async function POST(request: NextRequest) {
       gateway: 'AMWAL',
       metadata: {
         ...(body.metadata ?? {}),
+        // Only /api/checkout/card may attach an order to a payment.
+        cartOrder: undefined,
         locale,
         returnUrl,
       },

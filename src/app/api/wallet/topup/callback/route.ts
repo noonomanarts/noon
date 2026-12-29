@@ -10,6 +10,7 @@ import {
   parseAmwalTransactionPayload,
   verifyAmwalPaidCallback,
 } from '@/lib/amwal';
+import { tryCompleteCardOrder, withoutCartOrder } from '@/lib/cardOrderPayment';
 
 type CallbackLookup = {
   reference: string | null;
@@ -54,6 +55,14 @@ function getReturnUrl(payment: { metadata?: Record<string, unknown> | null }): s
   const requested = typeof payment.metadata?.returnUrl === 'string' ? payment.metadata.returnUrl : '';
   const locale = typeof payment.metadata?.locale === 'string' ? payment.metadata.locale : 'en';
   return requested.startsWith('/') ? requested : `/${locale}/account/wallet`;
+}
+
+async function handlePaymentCallback(lookup: CallbackLookup) {
+  const payment = await syncPaymentFromAmwal(lookup);
+  if (payment?.status === 'PAID') {
+    await tryCompleteCardOrder(payment.reference);
+  }
+  return payment;
 }
 
 async function syncPaymentFromAmwal(lookup: CallbackLookup) {
@@ -141,7 +150,7 @@ async function syncPaymentFromAmwal(lookup: CallbackLookup) {
 
 export async function GET(request: NextRequest) {
   try {
-    const payment = await syncPaymentFromAmwal(lookupFromSearchParams(request));
+    const payment = await handlePaymentCallback(lookupFromSearchParams(request));
 
     if (!payment) {
       return NextResponse.redirect(new URL('/en/account/wallet?topup=failed', request.url));
@@ -170,13 +179,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const payment = await syncPaymentFromAmwal(lookupFromBody(body));
+    const payment = await handlePaymentCallback(lookupFromBody(body));
 
     if (!payment) {
       return NextResponse.json({ error: 'Top-up payment not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ payment, topupStatus: payment.status });
+    return NextResponse.json({ payment: withoutCartOrder(payment), topupStatus: payment.status });
   } catch (error) {
     console.error('Error processing Amwal top-up callback:', error);
     return NextResponse.json(
