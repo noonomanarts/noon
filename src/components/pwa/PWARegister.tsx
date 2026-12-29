@@ -12,6 +12,10 @@ import { useEffect, useRef, useState } from "react";
  *   3. User clicks "Update" → post SKIP_WAITING → reload once the new SW
  *      takes control (controllerchange).
  *
+ * The page never reloads on its own: the worker also takes control on a first
+ * visit and after a deploy, and a reload then would wipe a half-filled form or
+ * close the bank window in the middle of a payment.
+ *
  * In development, this component is a no-op to avoid stale caches while editing.
  */
 export default function PWARegister() {
@@ -20,7 +24,7 @@ export default function PWARegister() {
     typeof document !== "undefined" ? document.documentElement.lang === "ar" : false
   );
   const waitingRef = useRef<ServiceWorker | null>(null);
-  const reloadedRef = useRef(false);
+  const updateRequestedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -58,10 +62,10 @@ export default function PWARegister() {
           });
         });
 
-        // Reload exactly once when the new worker takes control.
+        // Reload exactly once, and only after the user asked for the update.
         navigator.serviceWorker.addEventListener("controllerchange", () => {
-          if (reloadedRef.current) return;
-          reloadedRef.current = true;
+          if (!updateRequestedRef.current) return;
+          updateRequestedRef.current = false;
           window.location.reload();
         });
 
@@ -99,10 +103,12 @@ export default function PWARegister() {
 
   const applyUpdate = () => {
     const worker = waitingRef.current;
-    if (!worker) {
+    // The worker usually activates by itself, so there may be nothing to wait for.
+    if (!worker || worker.state !== "installed") {
       window.location.reload();
       return;
     }
+    updateRequestedRef.current = true;
     try {
       worker.postMessage({ type: "SKIP_WAITING" });
     } catch {
