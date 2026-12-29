@@ -866,12 +866,10 @@ body {
   border-radius: 0 !important;
 }
 
-.route-sharp .keep-profile-round {
-  border-radius: 9999px !important;
-}
-
-.route-sharp .keep-profile-round img,
-.route-sharp .keep-profile-round > img {
+/* The few round things on a sharp-cornered site: people's photos and the
+   floating buttons. */
+.site-sharp .keep-round,
+.site-sharp .keep-round img {
   border-radius: 9999px !important;
 }
 

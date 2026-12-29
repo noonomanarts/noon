@@ -392,7 +392,7 @@ export default async function ClassDetailPage({
                   href={`/${locale}/trainers/${person.id}`}
                   className="mt-5 flex items-center gap-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)] p-4 transition hover:shadow-md"
                 >
-                  <div className="relative h-16 w-16 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
+                  <div className="keep-round relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
                     {person.profileImage ? (
                       <Image
                         src={person.profileImage}

@@ -114,7 +114,7 @@ export default function FloatingWhatsAppButton({
         rel="noopener noreferrer"
         aria-label={t.label}
         title={t.label}
-        className={`${visibilityClass} relative items-center justify-center rounded-none border border-white/35 shadow-[0_14px_28px_-16px_rgba(0,0,0,0.75)] transition hover:-translate-y-0.5 hover:brightness-105`}
+        className={`${visibilityClass} relative items-center justify-center keep-round rounded-full border border-white/35 shadow-[0_14px_28px_-16px_rgba(0,0,0,0.75)] transition hover:-translate-y-0.5 hover:brightness-105`}
         style={{
           width: buttonSizePx,
           height: buttonSizePx,
@@ -124,7 +124,7 @@ export default function FloatingWhatsAppButton({
       >
         {settings.pulseEffect ? (
           <span
-            className="pointer-events-none absolute inset-0 animate-ping rounded-none opacity-25"
+            className="pointer-events-none absolute inset-0 animate-ping keep-round rounded-full opacity-25"
             style={{ backgroundColor: buttonColor }}
             aria-hidden="true"
           />

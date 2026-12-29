@@ -28,7 +28,7 @@ export default async function AccountProfilePage({
       </p>
 
       <div className="mt-6 flex items-center gap-4 rounded-none border border-[color:var(--border)] bg-[color:var(--muted)] p-4">
-        <span className="keep-profile-round relative size-16 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
+        <span className="keep-round relative size-16 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
           {user.profileImage ? (
             <Image src={user.profileImage} alt={user.fullName} fill sizes="64px" className="object-cover" />
           ) : (
