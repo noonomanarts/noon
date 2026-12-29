@@ -320,6 +320,15 @@ function layoutDayEvents(dayEvents: CalendarEvent[], dateKey: string): Positione
   return items;
 }
 
+/**
+ * The grid keeps days as local midnights. Formatting those directly could name
+ * the previous day on a computer outside Oman, so format noon in Muscat instead.
+ */
+function formatCalendarDay(day: Date, dateLocale: string, options: Intl.DateTimeFormatOptions): string {
+  const noonInMuscat = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), 8));
+  return noonInMuscat.toLocaleDateString(dateLocale, { ...options, timeZone: 'Asia/Muscat' });
+}
+
 export default function AdminCalendarPage() {
   const params = useParams<{ locale?: string }>();
   const isArabic = params?.locale === 'ar';
@@ -496,7 +505,7 @@ export default function AdminCalendarPage() {
 
   const currentViewLabel = useMemo(() => {
     if (viewMode === 'month') {
-      return currentMonth.toLocaleDateString(dateLocale, {
+      return formatCalendarDay(currentMonth, dateLocale, {
         month: 'long',
         year: 'numeric',
       });
@@ -506,11 +515,11 @@ export default function AdminCalendarPage() {
       const start = weekDays[0]?.dateKey;
       const end = weekDays[6]?.dateKey;
       if (start && end) {
-        const startLabel = new Date(`${start}T00:00:00`).toLocaleDateString(dateLocale, {
+        const startLabel = formatCalendarDay(new Date(`${start}T00:00:00`), dateLocale, {
           day: 'numeric',
           month: 'short',
         });
-        const endLabel = new Date(`${end}T00:00:00`).toLocaleDateString(dateLocale, {
+        const endLabel = formatCalendarDay(new Date(`${end}T00:00:00`), dateLocale, {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
@@ -519,7 +528,7 @@ export default function AdminCalendarPage() {
       }
     }
 
-    return selectedDayDate.toLocaleDateString(dateLocale, {
+    return formatCalendarDay(selectedDayDate, dateLocale, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -730,7 +739,7 @@ export default function AdminCalendarPage() {
     new Date(value).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Muscat' });
 
   const formatLongDate = (dateKey: string) =>
-    new Date(`${dateKey}T00:00:00`).toLocaleDateString(dateLocale, {
+    formatCalendarDay(new Date(`${dateKey}T00:00:00`), dateLocale, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -741,7 +750,7 @@ export default function AdminCalendarPage() {
 
   const weekdayNames = Array.from({ length: 7 }).map((_, index) =>
     // 2023-01-01 was a Sunday; the grid starts its weeks on Sunday.
-    new Date(2023, 0, 1 + index).toLocaleDateString(dateLocale, { weekday: 'short' })
+    formatCalendarDay(new Date(2023, 0, 1 + index), dateLocale, { weekday: 'short' })
   );
 
   // Month grid including the trailing/leading days of the neighbouring months,
@@ -1053,7 +1062,7 @@ export default function AdminCalendarPage() {
                         className="grid-cell flex flex-col items-center gap-0.5 border-s border-zinc-200 px-1 py-2 outline-none transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--noon-teal)] dark:border-zinc-800 dark:hover:bg-zinc-800/50"
                       >
                         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                          {date.toLocaleDateString(dateLocale, { weekday: 'short' })}
+                          {formatCalendarDay(date, dateLocale, { weekday: 'short' })}
                         </span>
                         <span
                           className={`inline-flex size-8 items-center justify-center rounded-full text-sm font-semibold ${

@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyLabel } from '@/lib/formatNumber';
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import type { ShopProduct, StockRestock } from "@/lib/db/types";
@@ -235,7 +236,7 @@ export default function WorkerRestockClient({ locale, products, recentRestocks }
                     {t.currentStock}: <span className="font-bold text-emerald-600">{selectedProduct.stock_quantity}</span>
                   </p>
                   <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                    {t.price}: {selectedProduct.price.toFixed(3)} {selectedProduct.currency}
+                    {t.price}: {selectedProduct.price.toFixed(3)} {currencyLabel(selectedProduct.currency, locale)}
                   </p>
                 </div>
               </div>

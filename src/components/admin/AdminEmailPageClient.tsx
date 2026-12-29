@@ -67,10 +67,10 @@ export default function AdminEmailPageClient({
   const labels = useMemo<Record<EmailTransactionTemplateKey, { en: string; ar: string }>>(
     () => ({
       login_success: { en: 'Login success', ar: 'نجاح تسجيل الدخول' },
-      class_booking_paid: { en: 'Class booking paid', ar: 'دفع حجز كلاس' },
-      class_booking_cancelled: { en: 'Class booking cancelled', ar: 'إلغاء حجز كلاس' },
-      class_reminder: { en: 'Class reminder', ar: 'تذكير بالكلاس' },
-      class_cancelled_by_admin: { en: 'Class cancelled by admin', ar: 'إلغاء الكلاس بواسطة الإدارة' },
+      class_booking_paid: { en: 'Class booking paid', ar: 'دفع حجز ورشة' },
+      class_booking_cancelled: { en: 'Class booking cancelled', ar: 'إلغاء حجز ورشة' },
+      class_reminder: { en: 'Class reminder', ar: 'تذكير بالورشة' },
+      class_cancelled_by_admin: { en: 'Class cancelled by admin', ar: 'إلغاء الورشة بواسطة الإدارة' },
       event_booking_paid: { en: 'Event booking paid', ar: 'دفع حجز فعالية' },
       event_booking_cancelled: { en: 'Event booking cancelled', ar: 'إلغاء حجز فعالية' },
       wallet_topup_paid: { en: 'Wallet top-up paid', ar: 'نجاح شحن المحفظة' },

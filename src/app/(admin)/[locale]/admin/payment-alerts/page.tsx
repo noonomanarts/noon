@@ -40,6 +40,7 @@ export default async function AdminPaymentAlertsPage({
 
   return (
     <AdminPaymentAlertsPageClient
+      locale={locale}
       initialSettings={sanitizePaymentAlertSettings(savedSettings ?? defaultPaymentAlertSettings)}
       users={users.map((item) => ({
         id: item.id,

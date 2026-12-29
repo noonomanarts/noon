@@ -272,7 +272,7 @@ export default function ShopDiscoverMorePageClient({ locale }: { locale: Locale 
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">{t.discoverSection}</h2>
 
           {loading ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading...</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{isArabic ? 'جارٍ التحميل...' : 'Loading...'}</p>
           ) : orderedLinks.length === 0 ? (
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.noData}</p>
           ) : (

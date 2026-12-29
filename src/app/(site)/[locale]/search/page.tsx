@@ -183,7 +183,7 @@ export default async function SearchPage({
                       {(isArabic ? item.descriptionAr : item.description) || "-"}
                     </p>
                     <p className="mt-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                      {formatAmountWithCurrency(item.price, item.currency)}
+                      {formatAmountWithCurrency(item.price, item.currency, { locale })}
                     </p>
                   </Link>
                 ))}
@@ -233,7 +233,7 @@ export default async function SearchPage({
                       {isArabic ? item.category_name_ar : item.category_name_en}
                     </p>
                     <p className="mt-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                      {formatAmountWithCurrency(item.price, item.currency)}
+                      {formatAmountWithCurrency(item.price, item.currency, { locale })}
                     </p>
                   </Link>
                 ))}

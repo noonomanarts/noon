@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useParams } from 'next/navigation';
 
 const QUARTER_HOUR_OPTIONS = Array.from({ length: 24 * 4 }, (_, index) => {
   const totalMinutes = index * 15;
@@ -9,10 +10,10 @@ const QUARTER_HOUR_OPTIONS = Array.from({ length: 24 * 4 }, (_, index) => {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 });
 
-function formatTimeLabel(value: string): string {
+function formatTimeLabel(value: string, isArabic: boolean): string {
   const [hourPart, minute] = value.split(':');
   const hour = Number(hourPart);
-  const period = hour >= 12 ? 'PM' : 'AM';
+  const period = hour >= 12 ? (isArabic ? 'م' : 'PM') : isArabic ? 'ص' : 'AM';
   const displayHour = hour % 12 || 12;
   return `${String(displayHour).padStart(2, '0')}:${minute} ${period}`;
 }
@@ -28,7 +29,8 @@ type Props = {
   placeholder?: string;
 };
 
-export default function QuarterHourTimeSelect({ value, onChange, className, required, disabled, hour24 = false, placeholder = 'Time' }: Props) {
+export default function QuarterHourTimeSelect({ value, onChange, className, required, disabled, hour24 = false, placeholder }: Props) {
+  const isArabic = useParams<{ locale?: string }>()?.locale === 'ar';
   const timeOptions = useMemo(() => QUARTER_HOUR_OPTIONS, []);
 
   return (
@@ -39,10 +41,10 @@ export default function QuarterHourTimeSelect({ value, onChange, className, requ
       onChange={(event) => onChange(event.target.value)}
       className={className}
     >
-      <option value="">{placeholder}</option>
+      <option value="">{placeholder ?? (isArabic ? 'الوقت' : 'Time')}</option>
       {timeOptions.map((option) => (
         <option key={option} value={option}>
-          {hour24 ? option : formatTimeLabel(option)}
+          {hour24 ? option : formatTimeLabel(option, isArabic)}
         </option>
       ))}
     </select>

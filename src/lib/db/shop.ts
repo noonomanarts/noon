@@ -126,7 +126,7 @@ async function ensureShopProductsTable(): Promise<void> {
   return shopProductsTableReady;
 }
 
-async function ensureShopOrdersTables(): Promise<void> {
+export async function ensureShopOrdersTables(): Promise<void> {
   if (shopOrdersTablesReady) return shopOrdersTablesReady;
 
   shopOrdersTablesReady = (async () => {

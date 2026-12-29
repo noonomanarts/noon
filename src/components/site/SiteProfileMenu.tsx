@@ -107,7 +107,7 @@ export default function SiteProfileMenu({
           buttonHoverClass,
         ].join(' ')}
       >
-        <span className="keep-profile-round relative h-7 w-7 overflow-hidden rounded-full bg-[color:var(--muted)]">
+        <span className="keep-round relative h-7 w-7 overflow-hidden rounded-full bg-[color:var(--muted)]">
           {profileImage ? (
             <Image src={profileImage} alt={fullName} fill sizes="28px" className="object-cover" />
           ) : (

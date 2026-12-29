@@ -1,5 +1,7 @@
 "use client";
 
+import { adminLabel } from '@/lib/adminLabels';
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import { use, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -362,10 +364,10 @@ export default function AdminEventDetailsPage({
         <div className="grid gap-3 text-sm text-zinc-700 dark:text-zinc-300 sm:grid-cols-2">
           <p>
             <strong>{t.total}:</strong>{" "}
-            {event.totalAmount !== null ? `${event.totalAmount} ${event.currency || "OMR"}` : t.notSet}
+            {event.totalAmount !== null ? formatAmountWithCurrency(event.totalAmount, event.currency || 'OMR', { locale }) : t.notSet}
           </p>
-          <p><strong>{t.paymentStatus}:</strong> {event.paymentStatus || t.notSet}</p>
-          <p><strong>{t.paymentMethod}:</strong> {event.paymentMethod || t.notSet}</p>
+          <p><strong>{t.paymentStatus}:</strong> {event.paymentStatus ? adminLabel(event.paymentStatus, locale) : t.notSet}</p>
+          <p><strong>{t.paymentMethod}:</strong> {event.paymentMethod ? adminLabel(event.paymentMethod, locale) : t.notSet}</p>
         </div>
       </section>
 
@@ -380,8 +382,8 @@ export default function AdminEventDetailsPage({
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <p><strong>{t.giftScope}:</strong> {gift.scope === 'WINNING_TEAM' ? t.giftWinningTeam : t.giftAllParticipants}</p>
-                  <p><strong>{t.giftUnitPrice}:</strong> {gift.unitPrice !== undefined ? `${gift.unitPrice} ${event.currency || 'OMR'}` : t.notSet}</p>
-                  <p><strong>{t.giftCalculatedPrice}:</strong> {gift.price !== undefined ? `${gift.price} ${event.currency || 'OMR'}` : t.notSet}</p>
+                  <p><strong>{t.giftUnitPrice}:</strong> {gift.unitPrice !== undefined ? formatAmountWithCurrency(gift.unitPrice, event.currency || 'OMR', { locale }) : t.notSet}</p>
+                  <p><strong>{t.giftCalculatedPrice}:</strong> {gift.price !== undefined ? formatAmountWithCurrency(gift.price, event.currency || 'OMR', { locale }) : t.notSet}</p>
                   <p><strong>{t.giftDeferred}:</strong> {gift.pricingRule === 'DEFERRED' ? t.yes : t.no}</p>
                 </div>
                 {gift.pricingRule === 'DEFERRED' && (gift.pricingNoteEn || gift.pricingNoteAr) ? (
@@ -391,7 +393,7 @@ export default function AdminEventDetailsPage({
                 ) : null}
               </div>
             ))}
-            <p><strong>{t.giftEstimatedTotal}:</strong> {event.gifts.estimatedTotal !== undefined ? `${event.gifts.estimatedTotal} ${event.currency || 'OMR'}` : t.notSet}</p>
+            <p><strong>{t.giftEstimatedTotal}:</strong> {event.gifts.estimatedTotal !== undefined ? formatAmountWithCurrency(event.gifts.estimatedTotal, event.currency || 'OMR', { locale }) : t.notSet}</p>
           </div>
         </section>
       ) : null}

@@ -16,22 +16,26 @@ type Props = {
   visibleWithinMs?: number;
 };
 
-function pad2(value: number): string {
-  return value.toString().padStart(2, '0');
+function arabicCount(value: number, one: string, two: string, few: string, many: string): string {
+  if (value === 1) return one;
+  if (value === 2) return two;
+  const lastTwo = value % 100;
+  return `${value} ${lastTwo >= 3 && lastTwo <= 10 ? few : many}`;
 }
 
+/** "8 days", "5 hours", "20 minutes": words are easier to read than a ticking clock. */
 function formatRemaining(remainingMs: number, locale: Locale): string {
-  if (remainingMs <= 0) return '';
+  const isArabic = locale === 'ar';
+  const days = Math.floor(remainingMs / MS_PER_DAY);
+  if (days >= 1) {
+    return isArabic ? arabicCount(days, 'يوم واحد', 'يومان', 'أيام', 'يوماً') : `${days} ${days === 1 ? 'day' : 'days'}`;
+  }
   const hours = Math.floor(remainingMs / MS_PER_HOUR);
-  const minutes = Math.floor((remainingMs % MS_PER_HOUR) / MS_PER_MINUTE);
-  const seconds = Math.floor((remainingMs % MS_PER_MINUTE) / MS_PER_SECOND);
-
-  const hh = pad2(hours);
-  const mm = pad2(minutes);
-  const ss = pad2(seconds);
-  return locale === 'ar'
-    ? `${hh} : ${mm} : ${ss}`
-    : `${hh} : ${mm} : ${ss}`;
+  if (hours >= 1) {
+    return isArabic ? arabicCount(hours, 'ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة') : `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  const minutes = Math.max(1, Math.ceil(remainingMs / MS_PER_MINUTE));
+  return isArabic ? arabicCount(minutes, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة') : `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
 
 export default function RegistrationCountdown({
@@ -44,7 +48,7 @@ export default function RegistrationCountdown({
 
   useEffect(() => {
     if (Number.isNaN(targetMs)) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), 30 * MS_PER_SECOND);
     return () => window.clearInterval(timer);
   }, [targetMs]);
 
@@ -64,15 +68,15 @@ export default function RegistrationCountdown({
     );
   }
 
-  const label = isArabic ? 'ينتهي التسجيل خلال' : 'Registration closes in';
-
   return (
-    <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-      <HiClock className="h-4 w-4" />
-      <span>{label}</span>
-      <span className="font-mono tabular-nums" dir="ltr" aria-live="off" suppressHydrationWarning>
-        {formatRemaining(remaining, locale)}
-      </span>
-    </div>
+    <p
+      suppressHydrationWarning
+      className={`flex items-center gap-1.5 text-sm font-semibold ${
+        remaining <= MS_PER_DAY ? 'text-rose-700 dark:text-rose-300' : 'text-[color:var(--text-muted)]'
+      }`}
+    >
+      <HiClock className="size-4 shrink-0" aria-hidden="true" />
+      {isArabic ? `باقي للحجز: ${formatRemaining(remaining, locale)}` : `${formatRemaining(remaining, locale)} left to book`}
+    </p>
   );
 }

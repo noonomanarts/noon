@@ -1,13 +1,16 @@
 'use client';
 
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { FiArrowRight, FiPlus, FiX } from 'react-icons/fi';
 import type { Wallet, WalletTransaction } from '@/lib/db/types';
+import { PayAlert, SecurePaymentNote, primaryButtonClass, secondaryButtonClass } from '@/components/site/PaymentUi';
 import { formatNotificationContent } from '@/lib/notifications/formatNotification';
 import { formatAmountWithCurrency, formatPlainNumber } from '@/lib/formatNumber';
 import {
   buildAmwalErrorUiMessage,
-  getAmwalCheckoutErrorDetails,
   getAmwalCheckoutErrorPayload,
   isGenericAmwalCheckoutFailure,
   startAmwalCheckout,
@@ -39,30 +42,64 @@ type WalletTopupStatusPayload = {
   };
 };
 
+const TRANSACTION_LABELS: Record<string, { ar: string; en: string }> = {
+  DEPOSIT: { ar: 'إضافة رصيد', en: 'Money added' },
+  ADMIN_CREDIT: { ar: 'رصيد من نون', en: 'Credit from Noon' },
+  ADMIN_DEDUCT: { ar: 'خصم من نون', en: 'Taken by Noon' },
+  SHOP_PURCHASE: { ar: 'شراء من الموقع', en: 'Purchase' },
+  CLASS_BOOKING: { ar: 'حجز ورشة', en: 'Class booking' },
+  EVENT_BOOKING: { ar: 'حجز فعالية', en: 'Event booking' },
+  POINTS_CONVERSION: { ar: 'تحويل نقاط', en: 'Points changed to money' },
+  REFUND: { ar: 'مبلغ مسترجع', en: 'Refund' },
+  REFUNDED: { ar: 'مبلغ مسترجع', en: 'Refund' },
+  TRANSFER_IN: { ar: 'تحويل وصلك', en: 'Money received' },
+  TRANSFER_OUT: { ar: 'تحويل أرسلته', en: 'Money sent' },
+  WITHDRAWAL_REQUEST: { ar: 'طلب سحب نقدي', en: 'Cash withdrawal' },
+};
+
+function getTransactionLabel(type: string, isArabic: boolean): string {
+  const label = TRANSACTION_LABELS[type];
+  if (label) return isArabic ? label.ar : label.en;
+  return type.replace(/_/g, ' ');
+}
+
 interface WalletSectionProps {
   wallet: Wallet;
   transactions: WalletTransaction[];
   locale: 'en' | 'ar';
+  /** Page to go back to after topping up (e.g. the checkout). */
   returnUrl?: string;
+  /** Amount the shopper is short of; prefilled so nothing has to be typed. */
+  suggestedAmount?: number;
+  /** The visitor is coming back from the payment window. */
+  topupJustFinished?: boolean;
 }
 
-export function WalletSection({ wallet, transactions, locale, returnUrl }: WalletSectionProps) {
+export function WalletSection({
+  wallet,
+  transactions,
+  locale,
+  returnUrl,
+  suggestedAmount,
+  topupJustFinished = false,
+}: WalletSectionProps) {
   const router = useRouter();
   const [walletData, setWalletData] = useState(wallet);
   const [transactionsData, setTransactionsData] = useState(transactions);
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [showTransfer, setShowTransfer] = useState(false);
-  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [showDepositModal, setShowDepositModal] = useState(Boolean(suggestedAmount) && !topupJustFinished);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [transferAmount, setTransferAmount] = useState('');
   const [transferTo, setTransferTo] = useState('');
   const [transferReason, setTransferReason] = useState('');
-  const [depositAmount, setDepositAmount] = useState('');
+  const [depositAmount, setDepositAmount] = useState(suggestedAmount ? String(suggestedAmount) : '');
   const [depositDescription, setDepositDescription] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawDescription, setWithdrawDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [topupPaid, setTopupPaid] = useState(false);
   const [cancelingTransactionId, setCancelingTransactionId] = useState<string | null>(null);
 
   // Bonus points state
@@ -74,6 +111,12 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
   const isArabic = locale === 'ar';
   const transactionsPerPage = 8;
   const blockedBalance = walletData.blocked_balance ?? 0;
+  const money = (value: number) => formatAmountWithCurrency(value, walletData.currency, { locale });
+  // The server only accepts this page as the return page of a top-up, so the
+  // checkout link travels along as a query parameter.
+  const topupReturnUrl = returnUrl
+    ? `/${locale}/account/wallet?returnUrl=${encodeURIComponent(returnUrl)}${suggestedAmount ? `&amount=${suggestedAmount}` : ''}`
+    : `/${locale}/account/wallet`;
 
   const buildFailureMessage = useCallback((reason?: string | null, code?: string | null, detail?: string | null, environment?: string | null) => {
     return buildAmwalErrorUiMessage({
@@ -196,13 +239,14 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
     if (!topupStatus) return;
 
     if (topupStatus === 'paid') {
-      setMessage(isArabic ? 'تم شحن المحفظة بنجاح.' : 'Wallet topped up successfully.');
+      setMessage(isArabic ? 'تم الدفع. أضفنا المبلغ إلى محفظتك.' : 'Payment complete. The money is in your wallet.');
+      setTopupPaid(true);
       void refreshWalletBalance();
       return;
     }
 
     if (topupStatus === 'cancelled') {
-      setMessage(isArabic ? 'تم إلغاء عملية الشحن.' : 'Wallet top-up was cancelled.');
+      setMessage(isArabic ? 'تم إلغاء الدفع. لم يُخصم شيء من بطاقتك.' : 'You cancelled. Your card was not charged.');
       return;
     }
 
@@ -238,7 +282,8 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
           const payload = (await response.json().catch(() => ({}))) as WalletTopupStatusPayload;
 
           if (payload.payment?.status === 'PAID') {
-            setMessage(isArabic ? 'تم شحن المحفظة بنجاح.' : 'Wallet topped up successfully.');
+            setMessage(isArabic ? 'تم الدفع. أضفنا المبلغ إلى محفظتك.' : 'Payment complete. The money is in your wallet.');
+            setTopupPaid(true);
             await refreshWalletBalance();
             return;
           }
@@ -369,7 +414,7 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
 
   const handleDeposit = () => {
     setMessage('');
-    setDepositAmount('');
+    setDepositAmount(suggestedAmount && !topupPaid ? String(suggestedAmount) : '');
     setDepositDescription('');
     setShowDepositModal(true);
   };
@@ -394,7 +439,7 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: parseFloat(depositAmount),
-          returnUrl: returnUrl || `/${locale}/account/wallet`,
+          returnUrl: topupReturnUrl,
           metadata: {
             description: depositDescription || undefined,
             source: 'wallet_section',
@@ -408,7 +453,7 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
         const payment = payload.payment;
         const checkout = payment?.checkout;
         const reference = typeof payment?.reference === 'string' ? payment.reference : undefined;
-        const targetReturnUrl = typeof payment?.returnUrl === 'string' ? payment.returnUrl : (returnUrl || `/${locale}/account/wallet`);
+        const targetReturnUrl = typeof payment?.returnUrl === 'string' ? payment.returnUrl : topupReturnUrl;
 
         if (!checkout || !reference) {
           setMessage(isArabic ? 'تعذر تجهيز نافذة الدفع.' : 'Failed to prepare the payment window.');
@@ -449,7 +494,6 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
             redirectWithTopupStatus('cancelled', reference, targetReturnUrl);
           },
           onError: async (gatewayPayload) => {
-            const errorDetails = getAmwalCheckoutErrorDetails(gatewayPayload);
             const errorPayload = getAmwalCheckoutErrorPayload(gatewayPayload);
 
             console.error('Amwal wallet top-up error:', gatewayPayload);
@@ -460,16 +504,12 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
               body: JSON.stringify({ reference, gatewayPayload: errorPayload }),
             }).catch(() => undefined);
 
-            const failureReason = errorDetails.code
-              ? `${errorDetails.code}: ${errorDetails.message}`
-              : errorDetails.message;
-
-            redirectWithTopupStatus('failed', reference, targetReturnUrl, failureReason);
+            redirectWithTopupStatus('failed', reference, targetReturnUrl);
           },
         });
       } else {
         const data = await response.json();
-        setMessage(data.error || (isArabic ? 'فشل في إنشاء عملية الشحن' : 'Failed to create top-up request'));
+        setMessage(getFriendlyError(data.error, locale));
       }
     } catch {
       setMessage(isArabic ? 'خطأ في الاتصال' : 'Connection error');
@@ -645,100 +685,85 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
 
   return (
     <>
-      {/* Deposit Modal */}
+      {/* Add money */}
       {showDepositModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-[color:var(--surface)] shadow-2xl border border-white/20 dark:bg-zinc-800 dark:border-zinc-700/50 transform transition-all duration-300 scale-100">
-            <div className="border-b border-[color:var(--border)]/60 px-6 py-5 dark:border-zinc-700/60">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-semibold text-[color:var(--text)] dark:text-white bg-gradient-to-r from-teal to-teal-light bg-clip-text text-transparent">
-                  {isArabic ? "شحن المحفظة" : "Wallet Top-up"}
-                </h3>
-                <button
-                  type="button"
-                  aria-label={isArabic ? 'إغلاق' : 'Close'}
-                  onClick={() => setShowDepositModal(false)}
-                  className="text-zinc-400 hover:text-[color:var(--text-muted)] dark:hover:text-zinc-300 rounded-full p-1 hover:bg-[color:var(--muted)] dark:hover:bg-zinc-700 transition-colors duration-200"
-                >
-                  <svg className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
+        <div role="dialog" aria-modal="true" aria-labelledby="wallet-topup-title" className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/50 sm:items-center sm:p-4">
+          <form
+            className="w-full max-w-md bg-[color:var(--surface)] p-5 sm:p-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitDeposit();
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="wallet-topup-title" className="text-xl font-bold text-[color:var(--text)]">
+                {isArabic ? 'أضف رصيداً إلى محفظتك' : 'Add money to your wallet'}
+              </h3>
+              <button
+                type="button"
+                aria-label={isArabic ? 'إغلاق' : 'Close'}
+                onClick={() => setShowDepositModal(false)}
+                className="inline-flex size-12 shrink-0 items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--muted)]"
+              >
+                <FiX className="size-6" aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="p-6 space-y-5">
-              {message ? (
-                <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                  {message}
-                </p>
-              ) : null}
-              <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
-                  {isArabic ? "المبلغ" : "Amount"} ({walletData.currency})
-                </label>
-                <input
-                  type="number"
-                  step="0.001"
-                  value={depositAmount}
-                  onChange={(e) => setDepositAmount(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white transition-all duration-200"
-                  placeholder="0"
-                  min="0"
-                />
-              </div>
+            {message ? <div className="mt-3"><PayAlert tone="error">{message}</PayAlert></div> : null}
+            {suggestedAmount && !topupPaid ? (
+              <p className="mt-3 text-base leading-7 text-[color:var(--text-muted)]">
+                {isArabic ? `تحتاج ${money(suggestedAmount)} لإكمال طلبك.` : `You need ${money(suggestedAmount)} to finish your order.`}
+              </p>
+            ) : null}
 
-              <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-3">
-                  {isArabic ? "الوصف (اختياري)" : "Description (Optional)"}
-                </label>
-                <input
-                  type="text"
-                  value={depositDescription}
-                  onChange={(e) => setDepositDescription(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white transition-all duration-200"
-                  placeholder={isArabic ? "سبب الإيداع" : "Deposit reason"}
-                />
+            <label className="mt-4 block">
+              <span className="mb-2 block text-base font-semibold text-[color:var(--text)]">
+                {isArabic ? 'المبلغ بالريال' : `Amount (${walletData.currency})`}
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.001"
+                min="0"
+                value={depositAmount}
+                onChange={(event) => setDepositAmount(event.target.value)}
+                className="w-full text-2xl font-bold"
+              />
+            </label>
+            {!suggestedAmount ? (
+              <div className="mt-3 grid grid-cols-4 gap-2">
+                {[5, 10, 20, 50].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={Number(depositAmount) === value}
+                    onClick={() => setDepositAmount(String(value))}
+                    className={`min-h-12 border text-lg font-bold ${
+                      Number(depositAmount) === value
+                        ? 'border-[color:var(--primary)] bg-[color:var(--primary)] text-[color:var(--primary-foreground)]'
+                        : 'border-[color:var(--input-border)] text-[color:var(--text)] hover:bg-[color:var(--muted)]'
+                    }`}
+                  >
+                    {value}
+                  </button>
+                ))}
               </div>
+            ) : null}
 
-              <div className="rounded-xl noon-soft-teal p-4 border border-teal/20 dark:border-teal/30">
-                <p className="text-sm text-teal-900 dark:text-teal-200 font-medium">
-                  {isArabic ? "الرصيد الحالي:" : "Current balance:"} <span className="font-semibold">{formatAmountWithCurrency(walletData.balance, walletData.currency)}</span>
-                </p>
-                 <p className="mt-1 text-xs text-teal-800 dark:text-teal-300">
-                   {isArabic
-                     ? 'بعد تأكيد الدفع، يضاف هذا المبلغ إلى رصيد الشراء وليس للمبلغ القابل للسحب.'
-                     : 'After payment confirmation, this amount is added to purchase balance, not withdrawable amount.'}
-                 </p>
-              </div>
-            </div>
-
-            <div className="border-t border-[color:var(--border)]/60 px-6 py-5 dark:border-zinc-700/60">
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => setShowDepositModal(false)}
-                  className="rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-medium text-zinc-700 hover:bg-[color:var(--muted)] hover:border-zinc-400 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-all duration-200"
-                  disabled={loading}
-                >
-                  {isArabic ? "إلغاء" : "Cancel"}
-                </button>
-                <button
-                  onClick={submitDeposit}
-                  disabled={loading || !depositAmount || parseFloat(depositAmount) <= 0}
-                  className="noon-btn-teal px-5 py-2.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-xl transform hover:scale-105"
-                >
-                  {loading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                      {isArabic ? "جاري..." : "Processing..."}
-                    </div>
-                  ) : (
-                      isArabic ? "المتابعة للدفع" : "Continue to Payment"
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+            <button
+              type="submit"
+              disabled={loading || !depositAmount || parseFloat(depositAmount) <= 0}
+              className={`${primaryButtonClass} mt-5`}
+            >
+              {loading
+                ? (isArabic ? 'لحظة من فضلك...' : 'One moment...')
+                : (isArabic ? 'ادفع بالبطاقة' : 'Pay by card')}
+            </button>
+            <SecurePaymentNote locale={locale} />
+            <p className="mt-2 text-center text-sm leading-6 text-[color:var(--text-muted)]">
+              {isArabic ? 'هذا الرصيد للشراء من الموقع ولا يمكن سحبه نقداً.' : 'This money is for buying on this website. It cannot be withdrawn as cash.'}
+            </p>
+          </form>
         </div>
       )}
 
@@ -801,7 +826,7 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
 
               <div className="rounded-xl noon-soft-yellow p-4 border border-yellow/30 dark:border-yellow/35">
                 <p className="text-sm text-yellow-900 dark:text-yellow-200 font-medium">
-                  {isArabic ? 'المقدار القابل للسحب:' : 'Withdrawable amount:'} <span className="font-semibold">{formatAmountWithCurrency(walletData.available_balance ?? 0, walletData.currency)}</span>
+                  {isArabic ? 'المقدار القابل للسحب:' : 'Withdrawable amount:'} <span className="font-semibold">{formatAmountWithCurrency(walletData.available_balance ?? 0, walletData.currency, { locale })}</span>
                 </p>
                 {withdrawAmount && parseFloat(withdrawAmount) > (walletData.available_balance || 0) && (
                   <p className="text-sm text-red-600 dark:text-red-400 mt-2 font-medium">
@@ -845,134 +870,57 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
         {isArabic ? 'المحفظة' : 'Wallet'}
       </h3>
 
-      {returnUrl && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-teal/30 bg-teal-50 px-4 py-3 dark:border-teal/40 dark:bg-teal-900/20">
-          <p className="text-sm font-medium text-teal-800 dark:text-teal-200">
-            {isArabic ? 'بعد شحن المحفظة، ارجع لإتمام الحجز.' : 'After topping up, return to complete your booking.'}
-          </p>
-          <a
-            href={returnUrl}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700"
-          >
-            {isArabic ? 'العودة للحجز' : 'Return to Booking'}{' '}
-            <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
-          </a>
+      {message && !showDepositModal && !showWithdrawModal ? (
+        <div className="mb-4">
+          <PayAlert tone={topupPaid ? 'success' : 'warning'}>{message}</PayAlert>
         </div>
-      )}
+      ) : null}
 
-      {message && (
-        <div className="mb-4 p-3 rounded-lg bg-blue-50 text-blue-700">
-          {message}
-        </div>
-      )}
-
-      {/* Bonus Points */}
-      <div className="rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 p-4 mb-4 border border-purple-200/60 dark:from-purple-900/20 dark:to-indigo-900/20 dark:border-purple-800/40">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <div className="text-sm font-medium text-purple-700 dark:text-purple-300">
-              {isArabic ? 'نقاط المكافآت' : 'Bonus Points'}
-            </div>
-            <div className="text-2xl font-bold text-purple-800 dark:text-purple-200">
-              {bonusPoints.toLocaleString()}
-              <span className="ms-1 text-sm font-normal text-purple-600 dark:text-purple-400">
-                {isArabic ? 'نقطة' : 'pts'}
-              </span>
-            </div>
-            <div className="text-xs text-purple-600/80 dark:text-purple-400/80 mt-0.5">
-              {isArabic
-                ? `1 نقطة = ${conversionRate} ريال عماني`
-                : `1 point = ${conversionRate} OMR`}
-            </div>
-          </div>
-        </div>
-        {bonusPoints > 0 && (
-          <div className="flex items-center gap-2 mt-3">
-            <input
-              type="number"
-              min={1}
-              max={bonusPoints}
-              value={convertAmount}
-              onChange={(e) => setConvertAmount(e.target.value)}
-              placeholder={isArabic ? 'عدد النقاط' : 'Points to convert'}
-              className="flex-1 rounded-lg border border-purple-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-100"
-            />
-            <button
-              onClick={() => void handleConvertPoints()}
-              disabled={convertLoading || !convertAmount || Number(convertAmount) <= 0 || Number(convertAmount) > bonusPoints}
-              className="shrink-0 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {convertLoading
-                ? (isArabic ? 'جاري...' : 'Converting...')
-                : (isArabic ? 'تحويل إلى رصيد' : 'Convert to Credit')}
-            </button>
-          </div>
-        )}
-        {convertAmount && Number(convertAmount) > 0 && Number(convertAmount) <= bonusPoints && (
-          <p className="mt-2 text-xs text-purple-600 dark:text-purple-400">
-            {isArabic
-              ? `سيتم إضافة ${(Number(convertAmount) * conversionRate).toFixed(3)} ريال عماني إلى رصيد محفظتك`
-              : `${(Number(convertAmount) * conversionRate).toFixed(3)} OMR will be added to your wallet balance`}
-          </p>
-        )}
-      </div>
+      {returnUrl ? (
+        <Link href={returnUrl} className={`${topupPaid ? primaryButtonClass : secondaryButtonClass} mb-4`}>
+          {topupPaid ? (isArabic ? 'أكمل طلبك الآن' : 'Finish your order now') : (isArabic ? 'العودة إلى الطلب' : 'Back to your order')}
+          <FiArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       {/* Balance */}
-      <div className="noon-soft-teal rounded-lg p-4 mb-4 border border-teal/20 dark:border-teal/30">
-        <div className="text-sm text-[color:var(--text-muted)] mb-1">
-          {isArabic ? 'رصيد الدفع داخل الموقع' : 'Website Payment Balance'}
-        </div>
-        <div className="text-2xl font-bold text-teal-700 dark:text-teal-300">
-          {formatAmountWithCurrency(walletData.balance, walletData.currency)}
-        </div>
+      <div className="noon-soft-teal p-5">
+        <p className="text-base text-[color:var(--text)]">{isArabic ? 'رصيدك للشراء' : 'Money you can spend here'}</p>
+        <p className="mt-1 text-4xl font-bold text-[color:var(--text)]">{money(walletData.balance)}</p>
+        {!(returnUrl && topupPaid) ? (
+          <button type="button" onClick={handleDeposit} disabled={loading} className={`${primaryButtonClass} mt-4`}>
+            <FiPlus className="size-5" aria-hidden="true" />
+            {isArabic ? 'أضف رصيداً' : 'Add money'}
+          </button>
+        ) : null}
       </div>
 
-      <div className="noon-soft-yellow rounded-lg p-4 mb-6 border border-yellow/30 dark:border-yellow/35">
-        <div className="text-sm text-[color:var(--text-muted)] mb-1">
-          {isArabic ? 'الرصيد القابل للسحب نقدًا' : 'Cash-Withdrawable Amount'}
+      <dl className="my-4 space-y-3 border border-[color:var(--border)] p-4 text-base">
+        <div className="flex justify-between gap-4">
+          <dt>{isArabic ? 'يمكنك سحبه نقداً' : 'You can withdraw as cash'}</dt>
+          <dd className="shrink-0 font-bold">{money(walletData.available_balance ?? 0)}</dd>
         </div>
-        <div className="text-xl font-semibold text-yellow-800 dark:text-yellow-300">
-          {formatAmountWithCurrency(walletData.available_balance ?? 0, walletData.currency)}
-        </div>
-        <div className="text-xs text-[color:var(--text-subtle)] mt-1">
-          {isArabic ? 'هذا الرصيد مخصص للسحب النقدي فقط ولا يحدد قدرتك على الدفع داخل الموقع' : 'This balance is only for cash withdrawal and does not determine whether you can pay on the website'}
-        </div>
-      </div>
-
-      <div className="noon-soft-coral rounded-lg p-4 mb-6 border border-coral/20 dark:border-coral/30">
-        <div className="text-sm text-[color:var(--text-muted)] mb-1">
-          {isArabic ? 'المبلغ المحجوز' : 'Blocked Amount'}
-        </div>
-        <div className="text-xl font-semibold text-coral dark:text-coral-light">
-          {formatAmountWithCurrency(blockedBalance, walletData.currency)}
-        </div>
-        <div className="text-xs text-[color:var(--text-subtle)] mt-1">
-          {isArabic ? 'طلبات سحب قيد المراجعة' : 'Pending withdrawal requests'}
-        </div>
-      </div>
+        {blockedBalance > 0 ? (
+          <div className="flex justify-between gap-4">
+            <dt>{isArabic ? 'طلبات سحب قيد المراجعة' : 'Withdrawals being checked'}</dt>
+            <dd className="shrink-0 font-bold">{money(blockedBalance)}</dd>
+          </div>
+        ) : null}
+      </dl>
 
       {/* Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <button
-          onClick={handleDeposit}
-          disabled={loading}
-          className="noon-btn-teal px-4 py-2 transition-all duration-200 disabled:opacity-50 hover:shadow-xl transform hover:scale-105"
-        >
-          {isArabic ? 'شحن المحفظة' : 'Top Up Wallet'}
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <button type="button" onClick={handleWithdraw} disabled={loading} className={secondaryButtonClass}>
+          {isArabic ? 'سحب نقداً' : 'Withdraw'}
         </button>
         <button
-          onClick={handleWithdraw}
-          disabled={loading}
-          className="noon-btn-coral px-4 py-2 transition-all duration-200 disabled:opacity-50 hover:shadow-xl transform hover:scale-105"
-        >
-          {isArabic ? 'طلب سحب' : 'Request Withdrawal'}
-        </button>
-        <button
+          type="button"
           onClick={() => setShowTransfer(!showTransfer)}
           disabled={loading}
-          className="noon-btn-purple px-4 py-2 transition-all duration-200 disabled:opacity-50 hover:shadow-xl transform hover:scale-105"
+          aria-expanded={showTransfer}
+          className={secondaryButtonClass}
         >
-          {isArabic ? 'تحويل' : 'Transfer'}
+          {isArabic ? 'تحويل لشخص آخر' : 'Send to someone'}
         </button>
       </div>
 
@@ -1029,6 +977,57 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
         </div>
       )}
 
+      {/* Bonus Points */}
+      <div className="rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 p-4 mb-4 border border-purple-200/60 dark:from-purple-900/20 dark:to-indigo-900/20 dark:border-purple-800/40">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <div className="text-sm font-medium text-purple-700 dark:text-purple-300">
+              {isArabic ? 'نقاط المكافآت' : 'Bonus Points'}
+            </div>
+            <div className="text-2xl font-bold text-purple-800 dark:text-purple-200">
+              {bonusPoints.toLocaleString()}
+              <span className="ms-1 text-sm font-normal text-purple-600 dark:text-purple-400">
+                {isArabic ? 'نقطة' : 'pts'}
+              </span>
+            </div>
+            <div className="text-xs text-purple-600/80 dark:text-purple-400/80 mt-0.5">
+              {isArabic
+                ? `1 نقطة = ${conversionRate} ريال عماني`
+                : `1 point = ${conversionRate} OMR`}
+            </div>
+          </div>
+        </div>
+        {bonusPoints > 0 && (
+          <div className="flex items-center gap-2 mt-3">
+            <input
+              type="number"
+              min={1}
+              max={bonusPoints}
+              value={convertAmount}
+              onChange={(e) => setConvertAmount(e.target.value)}
+              placeholder={isArabic ? 'عدد النقاط' : 'Points to convert'}
+              className="flex-1 rounded-lg border border-purple-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-100"
+            />
+            <button
+              onClick={() => void handleConvertPoints()}
+              disabled={convertLoading || !convertAmount || Number(convertAmount) <= 0 || Number(convertAmount) > bonusPoints}
+              className="shrink-0 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {convertLoading
+                ? (isArabic ? 'جاري...' : 'Converting...')
+                : (isArabic ? 'تحويل إلى رصيد' : 'Convert to Credit')}
+            </button>
+          </div>
+        )}
+        {convertAmount && Number(convertAmount) > 0 && Number(convertAmount) <= bonusPoints && (
+          <p className="mt-2 text-xs text-purple-600 dark:text-purple-400">
+            {isArabic
+              ? `سيتم إضافة ${(Number(convertAmount) * conversionRate).toFixed(3)} ريال عماني إلى رصيد محفظتك`
+              : `${(Number(convertAmount) * conversionRate).toFixed(3)} OMR will be added to your wallet balance`}
+          </p>
+        )}
+      </div>
+
       {/* Transaction History */}
       <div>
         <h4 className="font-medium mb-3">
@@ -1044,9 +1043,10 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
               <div key={transaction.id} className="flex justify-between items-center py-3 border-b border-zinc-100/60 last:border-b-0">
                 <div>
                   <div className="font-medium">
-                    {transaction.type.replace('_', ' ')}
+                    {getTransactionLabel(transaction.type, isArabic)}
                   </div>
-                  {transaction.reason && (
+                  {/* These carry a fixed English note that only repeats the label. */}
+                  {transaction.reason && !(isArabic && /^(SHOP_PURCHASE|CLASS_BOOKING|EVENT_BOOKING)$/.test(transaction.type)) && (
                     <div className="text-sm text-[color:var(--text-muted)]">{transaction.reason}</div>
                   )}
                   <div className="text-xs text-[color:var(--text-subtle)]">
@@ -1069,7 +1069,7 @@ export function WalletSection({ wallet, transactions, locale, returnUrl }: Walle
                 <div className={`font-medium ${
                   transaction.amount > 0 ? 'text-green-600' : 'text-red-600'
                 }`}>
-                  {transaction.amount > 0 ? '+' : ''}{formatPlainNumber(transaction.amount)} {walletData.currency}
+                  <span dir="ltr">{transaction.amount > 0 ? '+' : ''}{formatPlainNumber(transaction.amount)}</span> {isArabic && walletData.currency === 'OMR' ? 'ريال' : walletData.currency}
                 </div>
               </div>
             ))

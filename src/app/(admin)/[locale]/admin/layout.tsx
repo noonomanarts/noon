@@ -9,6 +9,7 @@ import AdminProfileMenu from "@/components/admin/AdminProfileMenu";
 import AdminNotificationCenter from "@/components/admin/AdminNotificationCenter";
 import { AdminWalletDisplay } from "@/components/admin/AdminWalletDisplay";
 import { type AdminSidebarMenuSection } from "@/components/admin/AdminSidebarNav";
+import AdminTableLabels from "@/components/admin/AdminTableLabels";
 import DashboardSidebar from "@/components/admin/DashboardSidebar";
 import MobileSidebar from "@/components/admin/MobileSidebar";
 import OverlayScrollArea from "@/components/site/OverlayScrollArea";
@@ -60,43 +61,45 @@ export default async function AdminLayout({
     overview: locale === "ar" ? "عام" : "Overview",
     finance: locale === "ar" ? "المالية" : "Finance",
     dashboard: locale === "ar" ? "الرئيسية" : "Dashboard",
-    analytics: locale === "ar" ? "التحليلات" : "Insights",
+    analytics: locale === "ar" ? "التحليلات" : "Analytics",
     reports: locale === "ar" ? "التقارير" : "Reports",
-    financeReports: locale === "ar" ? "المالية" : "Finance",
+    financeReports: locale === "ar" ? "الدخل والمصروفات" : "Income & Expenses",
     inventory: locale === "ar" ? "المخزون" : "Inventory",
     classesEvents: locale === "ar" ? "البرامج" : "Programs",
     classes: locale === "ar" ? "الورشات" : "Classes",
-    repeatRequests: locale === "ar" ? "الإعادات" : "Repeats",
-    workshopSuggestions: locale === "ar" ? "الاقتراحات" : "Suggestions",
+    repeatRequests: locale === "ar" ? "طلبات الإعادة" : "Repeat Requests",
+    workshopSuggestions: locale === "ar" ? "اقتراحات العملاء" : "Customer Ideas",
     workshopDemand: locale === "ar" ? "إقبال الورش" : "Workshop Demand",
     timetable: locale === "ar" ? "التقويم" : "Calendar",
     events: locale === "ar" ? "الفعاليات" : "Events",
     companies: locale === "ar" ? "الشركات" : "Companies",
-    users: locale === "ar" ? "الفريق" : "Team",
+    users: locale === "ar" ? "المستخدمون" : "Users",
+    people: locale === "ar" ? "الأشخاص والمدفوعات" : "People & Payments",
     customers: locale === "ar" ? "العملاء" : "Customers",
     trainers: locale === "ar" ? "المدربون" : "Trainers",
-    suggestedWorkshops: locale === "ar" ? "المقترحات" : "Suggestions",
+    suggestedWorkshops: locale === "ar" ? "مقترحات المدربين" : "Trainer Ideas",
     payments: locale === "ar" ? "المدفوعات" : "Payments",
     content: locale === "ar" ? "المحتوى" : "Content",
     shop: locale === "ar" ? "المتجر" : "Shop",
     shopCategories: locale === "ar" ? "الفئات" : "Categories",
     shopProducts: locale === "ar" ? "المنتجات" : "Products",
     shopPrintLabels: locale === "ar" ? "طباعة الباركود والأسعار" : "Print Barcodes & Prices",
-    shopDiscoverMore: locale === "ar" ? "الروابط" : "Links",
-    shopOrders: locale === "ar" ? "الطلبات" : "Orders",
+    shopDiscoverMore: locale === "ar" ? "روابط اكتشف المزيد" : "Discover More Links",
+    shopOrders: locale === "ar" ? "طلبات المتجر" : "Orders",
     workerTools: locale === "ar" ? "عمليات المتجر" : "Shop Operations",
-    promoCodes: locale === "ar" ? "الخصومات" : "Codes",
-    recommendations: locale === "ar" ? "الترشيحات" : "Picks",
+    promoCodes: locale === "ar" ? "أكواد الخصم" : "Promo Codes",
+    recommendations: locale === "ar" ? "نون يوصي" : "Noon Recommends",
     recipes: locale === "ar" ? "الوصفات" : "Recipes",
     pages: locale === "ar" ? "الصفحات" : "Pages",
-    contactMessages: locale === "ar" ? "الرسائل" : "Messages",
-    joinUsApplications: locale === "ar" ? "الطلبات" : "Applications",
-    settings: locale === "ar" ? "النظام" : "System",
-    paymentAlerts: locale === "ar" ? "التنبيهات" : "Alerts",
-    notifications: locale === "ar" ? "الإشعارات" : "Notices",
+    contactMessages: locale === "ar" ? "رسائل التواصل" : "Contact Messages",
+    joinUsApplications: locale === "ar" ? "طلبات الانضمام" : "Job Applications",
+    system: locale === "ar" ? "النظام" : "System",
+    settings: locale === "ar" ? "الإعدادات" : "Settings",
+    paymentAlerts: locale === "ar" ? "تنبيهات الدفع" : "Payment Alerts",
+    notifications: locale === "ar" ? "الإشعارات" : "Notifications",
     whatsapp: locale === "ar" ? "واتساب" : "WhatsApp",
     email: locale === "ar" ? "البريد الإلكتروني" : "Email",
-    photographerTasks: locale === "ar" ? "المصور" : "Media Tasks",
+    photographerTasks: locale === "ar" ? "مهام المصور" : "Photographer Tasks",
     logout: locale === "ar" ? "تسجيل خروج" : "Logout",
     profile: locale === "ar" ? "الملف الشخصي" : "Profile",
     accountSettings: locale === "ar" ? "إعدادات الحساب" : "Account Settings",
@@ -153,11 +156,11 @@ export default async function AdminLayout({
             { iconName: "FiCalendar" as const, iconColor: "text-sky-600 dark:text-sky-400", label: t.timetable, href: `/${locale}/admin/calendar` },
             { iconName: "FiAward" as const, iconColor: "text-rose-600 dark:text-rose-400", label: t.events, href: `/${locale}/admin/events` },
             { iconName: "FiBriefcase" as const, iconColor: "text-violet-600 dark:text-violet-400", label: t.companies, href: `/${locale}/admin/companies` },
-            { iconName: "FiGift" as const, iconColor: "text-fuchsia-600 dark:text-fuchsia-400", label: locale === "ar" ? "الهدايا" : "Add-ons", href: `/${locale}/admin/events/gift-addons` },
+            { iconName: "FiGift" as const, iconColor: "text-fuchsia-600 dark:text-fuchsia-400", label: locale === "ar" ? "الهدايا" : "Gift Add-ons", href: `/${locale}/admin/events/gift-addons` },
           ],
         },
         {
-          section: t.users,
+          section: t.people,
           items: [
             { iconName: "FiUsers" as const, iconColor: "text-violet-600 dark:text-violet-400", label: t.users, href: `/${locale}/admin/users` },
             { iconName: "FiUserCheck" as const, iconColor: "text-teal-600 dark:text-teal-400", label: t.trainers, href: `/${locale}/admin/trainers` },
@@ -196,7 +199,7 @@ export default async function AdminLayout({
           ],
         },
         {
-          section: t.settings,
+          section: t.system,
           items: [
             { iconName: "FiSettings" as const, iconColor: "text-slate-600 dark:text-slate-300", label: t.settings, href: `/${locale}/admin/settings` },
             { iconName: "FiAlertCircle" as const, iconColor: "text-cyan-600 dark:text-cyan-400", label: t.paymentAlerts, href: `/${locale}/admin/payment-alerts` },
@@ -211,6 +214,7 @@ export default async function AdminLayout({
 
   return (
     <div className="admin-panel flex min-h-dvh overflow-hidden bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100" lang={locale} dir={dir}>
+      <AdminTableLabels />
       <DashboardSidebar
         locale={locale}
         menuItems={menuItems}

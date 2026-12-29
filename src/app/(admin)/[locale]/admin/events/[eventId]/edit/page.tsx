@@ -1,5 +1,6 @@
 "use client";
 
+import { adminLabel } from '@/lib/adminLabels';
 import { use, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -85,7 +86,7 @@ export default function AdminEditEventPage({
     company: isAr ? "الشركة/المجموعة" : "Company/Group",
     preferredDish: isAr ? "الطبق المفضل" : "Preferred Dish",
     specialRequests: isAr ? "الطلبات الخاصة" : "Special Requests",
-    totalAmount: isAr ? "الإجمالي (OMR)" : "Total Amount (OMR)",
+    totalAmount: isAr ? "الإجمالي (ريال)" : "Total Amount (OMR)",
     paymentMethod: isAr ? "طريقة الدفع" : "Payment Method",
     paymentStatus: isAr ? "حالة الدفع" : "Payment Status",
     paymentProof: isAr ? "إثبات الدفع" : "Payment Proof",
@@ -226,7 +227,7 @@ export default function AdminEditEventPage({
             >
               {statusOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {adminLabel(option, locale)}
                 </option>
               ))}
             </select>
@@ -343,7 +344,7 @@ export default function AdminEditEventPage({
             >
               {paymentMethodOptions.map((option) => (
                 <option key={option || 'empty'} value={option}>
-                  {option || '-'}
+                  {option ? adminLabel(option, locale) : '-'}
                 </option>
               ))}
             </select>
@@ -358,7 +359,7 @@ export default function AdminEditEventPage({
             >
               {paymentStatusOptions.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {adminLabel(option, locale)}
                 </option>
               ))}
             </select>

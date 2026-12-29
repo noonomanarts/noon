@@ -2,6 +2,7 @@
 
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
 import {
   FiCode,
   FiEye,
@@ -155,17 +156,31 @@ const toolbarGroups: ToolbarAction[][] = [
   ],
 ];
 
+const TOOL_NAMES_AR: Record<ToolbarAction['command'], string> = {
+  heading: 'عنوان',
+  bold: 'عريض',
+  italic: 'مائل',
+  strike: 'يتوسطه خط',
+  code: 'رمز',
+  link: 'رابط',
+  bullet: 'قائمة نقطية',
+  numbered: 'قائمة مرقمة',
+  quote: 'اقتباس',
+  divider: 'خط فاصل',
+};
+
 export default function MarkdownEditor({
   label,
   value,
   onChange,
-  placeholder = 'Write using Markdown…',
+  placeholder,
   rows = 10,
   required,
   error,
   dir = 'ltr',
   hint,
 }: MarkdownEditorProps) {
+  const isArabic = useParams<{ locale?: string }>()?.locale === 'ar';
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewHtml = useMemo(() => markdownToHtml(value), [value]);
@@ -261,8 +276,8 @@ export default function MarkdownEditor({
             value={tab}
             onValueChange={setTab}
             items={[
-              { value: 'write', label: 'Write', icon: <FiEdit3 className="size-3" /> },
-              { value: 'preview', label: 'Preview', icon: <FiEye className="size-3" /> },
+              { value: 'write', label: isArabic ? 'كتابة' : 'Write', icon: <FiEdit3 className="size-3" /> },
+              { value: 'preview', label: isArabic ? 'معاينة' : 'Preview', icon: <FiEye className="size-3" /> },
             ]}
           />
 
@@ -276,7 +291,8 @@ export default function MarkdownEditor({
                 <button
                   key={action.label}
                   type="button"
-                  title={action.title}
+                  title={isArabic ? TOOL_NAMES_AR[action.command] : action.title}
+                  aria-label={isArabic ? TOOL_NAMES_AR[action.command] : action.title}
                   onClick={() => handleToolbarAction(action.command)}
                   className="flex size-7 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
                 >
@@ -320,7 +336,7 @@ export default function MarkdownEditor({
           <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
             Markdown · <span className="font-medium">**bold**</span> · <span className="italic">*italic*</span> · <span className="font-mono">`code`</span> · <span>- list</span> · <span>## heading</span>
           </p>
-          <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{charCount.toLocaleString()} chars</span>
+          <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{new Intl.NumberFormat('en').format(charCount)} {isArabic ? 'حرف' : 'chars'}</span>
         </div>
       </div>
 

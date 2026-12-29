@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
-import { IoArrowBack, IoRefresh, IoWalletOutline } from 'react-icons/io5';
+import { IoArrowBack, IoRefresh } from 'react-icons/io5';
 import AdminClassMemberWalletPanel from '@/components/admin/AdminClassMemberWalletPanel';
 
 type ClassDetails = {
@@ -33,14 +33,14 @@ export default function AdminClassEnrollmentWalletPage({
   const [error, setError] = useState<string | null>(null);
 
   const t = {
-    back: isArabic ? 'الرجوع لتفاصيل الكلاس' : 'Back to class details',
-    title: isArabic ? 'Class Enrollment + Wallet Operations' : 'Class Enrollment + Wallet Operations',
+    back: isArabic ? 'الرجوع لتفاصيل الورشة' : 'Back to class details',
+    title: isArabic ? 'تسجيل العملاء ومحفظة الورشة' : 'Class Enrollment & Wallet',
     subtitle: isArabic
-      ? 'صفحة مستقلة لإدارة تسجيل المستخدمين في الكلاس وإدارة عمليات المحفظة المرتبطة بالكلاس.'
+      ? 'صفحة مستقلة لإدارة تسجيل المستخدمين في الورشة وإدارة عمليات المحفظة المرتبطة بالورشة.'
       : 'A dedicated page to enroll users into this class and manage class-related wallet operations.',
-    loading: isArabic ? 'جاري تحميل بيانات الكلاس...' : 'Loading class data...',
+    loading: isArabic ? 'جاري تحميل بيانات الورشة...' : 'Loading class data...',
     retry: isArabic ? 'إعادة التحميل' : 'Reload',
-    notFound: isArabic ? 'تعذر تحميل بيانات الكلاس.' : 'Failed to load class data.',
+    notFound: isArabic ? 'تعذر تحميل بيانات الورشة.' : 'Failed to load class data.',
   };
 
   const loadData = useCallback(async () => {
@@ -101,20 +101,17 @@ export default function AdminClassEnrollmentWalletPage({
 
   return (
     <div className="space-y-6">
-      <div className="overflow-hidden rounded-[2rem] border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="bg-[linear-gradient(135deg,color-mix(in_oklab,var(--noon-teal)_14%,white),white_55%,color-mix(in_oklab,var(--noon-teal-strong)_10%,white))] p-6 dark:bg-[linear-gradient(135deg,rgba(23,176,173,0.16),rgba(9,15,20,0.9))] md:p-8">
+      <div className="space-y-1">
+        <div className="max-w-3xl">
           <Link
             href={`/${locale}/admin/classes/${classId}`}
             className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
           >
-            <IoArrowBack className="h-4 w-4" />
+            <IoArrowBack className="h-4 w-4 rtl:rotate-180" />
             {t.back}
           </Link>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[color:var(--noon-teal)]/15 text-[color:var(--noon-teal-strong)]">
-              <IoWalletOutline className="h-5 w-5" />
-            </div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 md:text-3xl">
               {t.title}
             </h1>

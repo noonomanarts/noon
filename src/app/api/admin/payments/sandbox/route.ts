@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { getSessionUserById } from '@/lib/db/users';
 import { updateWalletTopupPaymentStatus } from '@/lib/db/wallet';
 import type { WalletTopupPaymentStatus } from '@/lib/db/types';
+import { tryCompleteCardOrder } from '@/lib/cardOrderPayment';
 
 const allowedStatuses = new Set<WalletTopupPaymentStatus>(['PAID', 'FAILED', 'CANCELLED', 'PENDING']);
 
@@ -51,6 +52,10 @@ export async function POST(request: NextRequest) {
         simulatedAt: new Date().toISOString(),
       },
     });
+
+    if (payment.status === 'PAID') {
+      await tryCompleteCardOrder(payment.reference);
+    }
 
     return NextResponse.json({ payment });
   } catch (error) {

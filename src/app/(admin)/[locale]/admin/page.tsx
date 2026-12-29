@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import AvatarImage from '@/components/admin/AvatarImage';
 import Link from 'next/link';
 import { isLocale, type Locale } from '@/lib/locale';
 import { countUsersByRole } from '@/lib/db/users';
@@ -49,7 +49,7 @@ export default async function AdminDashboard({
   const adminsCount     = Number(roles.ADMIN ?? 0);
   const totalUsers      = customersCount + trainersCount + adminsCount;
 
-  const formatMoney = (v: number) => formatAmountWithCurrency(v, 'OMR');
+  const formatMoney = (v: number) => formatAmountWithCurrency(v, 'OMR', { locale });
 
   const now = new Date();
   const dateLabel = now.toLocaleDateString(isAr ? 'ar-OM-u-nu-latn' : 'en-OM', {
@@ -390,7 +390,7 @@ export default async function AdminDashboard({
                   >
                     <span className="relative mt-0.5 flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                       {order.user_profile_image ? (
-                        <Image src={order.user_profile_image} alt={order.user_full_name} fill sizes="36px" className="object-cover" />
+                        <AvatarImage src={order.user_profile_image} name={order.user_full_name} fill sizes="36px" className="object-cover" />
                       ) : (
                         <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
                           {order.user_full_name.charAt(0).toUpperCase()}
@@ -458,7 +458,7 @@ export default async function AdminDashboard({
                           <div className="flex items-center gap-2.5">
                             <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                               {order.user_profile_image ? (
-                                <Image src={order.user_profile_image} alt={order.user_full_name} fill sizes="32px" className="object-cover" />
+                                <AvatarImage src={order.user_profile_image} name={order.user_full_name} fill sizes="32px" className="object-cover" />
                               ) : (
                                 <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
                                   {order.user_full_name.charAt(0).toUpperCase()}

@@ -10,7 +10,7 @@ import { GiChefToque } from "react-icons/gi";
 import { HiSparkles } from "react-icons/hi2";
 import { findTrainerById, findTrainerClasses, getTrainerProfile } from "@/lib/db/trainers";
 import { formatAmountWithCurrency } from "@/lib/formatNumber";
-import { formatDurationClock } from "@/lib/formatDuration";
+import { formatDurationWords } from "@/lib/formatDuration";
 
 type UpcomingItem =
   | {
@@ -603,7 +603,7 @@ export default async function TrainerProfilePage({
                       <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 sm:gap-2">
                         <FiClock className="h-4 w-4 text-teal" />
                         <span>
-                          {formatDurationClock(cls.durationMinutes as number | null | undefined)}
+                          {formatDurationWords(cls.durationMinutes as number | null | undefined, locale)}
                         </span>
                       </div>
                       <span className="font-bold text-coral">{formatMoney(cls.price, cls.currency)}</span>

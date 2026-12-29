@@ -217,7 +217,7 @@ export default function AdminInventoryPageClient({ locale }: { locale: Locale })
   const [itemForm, setItemForm] = useState<ItemFormState>(() => emptyItemForm());
   const [purchaseForm, setPurchaseForm] = useState<PurchaseFormState>(() => emptyPurchaseForm());
 
-  const formatMoney = useCallback((value: number, currency = 'OMR') => formatAmountWithCurrency(value, currency), []);
+  const formatMoney = useCallback((value: number, currency = 'OMR') => formatAmountWithCurrency(value, currency, { locale }), [locale]);
 
   const formatDate = useCallback(
     (value: string | null | undefined) => {
@@ -487,53 +487,53 @@ export default function AdminInventoryPageClient({ locale }: { locale: Locale })
       )}
 
       {/* ── Stat cards ── */}
-      <div className="grid grid-cols-3 gap-2 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {[
           {
             label: isArabic ? 'قيمة المخزون' : 'Stock Value',
             value: formatMoney(overview.summary.totalStockValue),
             icon: FiBox,
-            color: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/30 dark:text-teal-300',
+            color: 'text-teal-700 dark:text-teal-300',
           },
           {
             label: isArabic ? 'كمية المخزون' : 'Stock Qty',
             value: formatPlainNumber(overview.summary.totalStockQuantity),
             icon: FiPackage,
-            color: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/60 dark:bg-teal-950/30 dark:text-teal-300',
+            color: 'text-teal-700 dark:text-teal-300',
           },
           {
             label: isArabic ? 'المشتريات' : 'Purchased',
             value: formatMoney(overview.summary.totalPurchasedCost),
             icon: FiShoppingCart,
-            color: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300',
+            color: 'text-amber-700 dark:text-amber-300',
           },
           {
             label: isArabic ? 'المستهلك' : 'Consumed',
             value: formatMoney(overview.summary.totalConsumedCost),
             icon: FiTrendingDown,
-            color: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300',
+            color: 'text-rose-700 dark:text-rose-300',
           },
           {
             label: isArabic ? 'المواد' : 'Items',
             value: String(overview.summary.itemsCount),
             icon: FiTrendingUp,
-            color: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/30 dark:text-purple-300',
+            color: 'text-purple-700 dark:text-purple-300',
           },
           {
             label: isArabic ? 'مخزون منخفض' : 'Low Stock',
             value: String(overview.summary.lowStockCount),
             icon: FiAlertTriangle,
             color: overview.summary.lowStockCount > 0
-              ? 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-300'
-              : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400',
+              ? 'text-orange-700 dark:text-orange-300'
+              : 'text-zinc-500 dark:text-zinc-400',
           },
         ].map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className={`rounded-xl border p-3 ${color}`}>
+          <div key={label} className={`rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900 ${color}`}>
             <div className="flex items-center justify-between gap-1">
-              <p className="text-[10px] font-bold uppercase tracking-[0.08em]">{label}</p>
+              <p className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
               <Icon className="size-3 opacity-60" />
             </div>
-            <p className="mt-1 text-xl font-black">{value}</p>
+            <p className="mt-1 text-xl font-bold">{value}</p>
           </div>
         ))}
       </div>

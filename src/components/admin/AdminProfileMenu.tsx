@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
+import AvatarImage from '@/components/admin/AvatarImage';
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { FiChevronDown, FiLogOut, FiSettings, FiUser } from "react-icons/fi";
@@ -68,7 +68,7 @@ export default function AdminProfileMenu({
   const avatar = (
     <span className="relative inline-flex size-9 shrink-0 overflow-hidden rounded-full bg-[color:var(--noon-teal)] text-sm font-semibold text-white">
       {profileImage ? (
-        <Image src={profileImage} alt="" fill sizes="36px" className="object-cover" />
+        <AvatarImage src={profileImage} name={userName} fill sizes="36px" className="object-cover" />
       ) : (
         <span className="flex size-full items-center justify-center">{userInitial.toUpperCase()}</span>
       )}

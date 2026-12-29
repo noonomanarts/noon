@@ -53,28 +53,31 @@ export default async function RegisterPage({
         ? nextValue
         : "";
 
+    // Keep where the visitor was heading (checkout, a booking) after an error.
+    const keepNext = nextTarget ? `&next=${encodeURIComponent(nextTarget)}` : "";
+
     if (!fullName || !email || !phone || !dateOfBirth || !password) {
-      redirect(`/${safeLocale}/register?error=missing_fields`);
+      redirect(`/${safeLocale}/register?error=missing_fields${keepNext}`);
     }
     if (password !== confirmPassword) {
-      redirect(`/${safeLocale}/register?error=password_mismatch`);
+      redirect(`/${safeLocale}/register?error=password_mismatch${keepNext}`);
     }
     if (password.length < 8) {
-      redirect(`/${safeLocale}/register?error=password_weak`);
+      redirect(`/${safeLocale}/register?error=password_weak${keepNext}`);
     }
     if (!isEnglishPassword(password)) {
-      redirect(`/${safeLocale}/register?error=password_english_only`);
+      redirect(`/${safeLocale}/register?error=password_english_only${keepNext}`);
     }
     if (!acceptedTerms) {
-      redirect(`/${safeLocale}/register?error=terms_required`);
+      redirect(`/${safeLocale}/register?error=terms_required${keepNext}`);
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      redirect(`/${safeLocale}/register?error=invalid_email`);
+      redirect(`/${safeLocale}/register?error=invalid_email${keepNext}`);
     }
     const phoneRegex = /^[\d\s+()-]+$/;
     if (!phoneRegex.test(phone)) {
-      redirect(`/${safeLocale}/register?error=invalid_phone`);
+      redirect(`/${safeLocale}/register?error=invalid_phone${keepNext}`);
     }
 
     let user;
@@ -88,11 +91,11 @@ export default async function RegisterPage({
         preferredLanguage: preferredLanguage === "ar" ? "ARABIC" : "ENGLISH",
       });
     } catch {
-      redirect(`/${safeLocale}/register?error=server_error`);
+      redirect(`/${safeLocale}/register?error=server_error${keepNext}`);
     }
 
     if (!user) {
-      redirect(`/${safeLocale}/register?error=email_exists`);
+      redirect(`/${safeLocale}/register?error=email_exists${keepNext}`);
     }
 
     const cookieStore = await cookies();
@@ -109,22 +112,19 @@ export default async function RegisterPage({
 
   const t = {
     title:       isAr ? "إنشاء حساب" : "Create account",
-    subtitle:    isAr ? "انضم إلى عائلة نون" : "Join the Noon family",
+    subtitle:    isAr ? "اكتب بياناتك مرة واحدة فقط." : "You only need to do this once.",
     fullName:    isAr ? "الاسم الكامل" : "Full name",
     email:       isAr ? "البريد الإلكتروني" : "Email address",
     phone:       isAr ? "رقم الهاتف" : "Phone number",
     dob:         isAr ? "تاريخ الميلاد" : "Date of birth",
-    lang:        isAr ? "اللغة المفضلة" : "Preferred language",
-    english:     isAr ? "الإنجليزية" : "English",
-    arabic:      isAr ? "العربية" : "Arabic",
     password:    isAr ? "كلمة المرور" : "Password",
-    confirm:     isAr ? "تأكيد كلمة المرور" : "Confirm password",
-    passHint:    isAr ? "8 أحرف على الأقل بالإنجليزية فقط." : "At least 8 English characters.",
+    confirm:     isAr ? "اكتب كلمة المرور مرة أخرى" : "Type the password again",
+    passHint:    isAr ? "كلمة المرور: 8 حروف أو أرقام إنجليزية على الأقل." : "Password: at least 8 English letters or numbers.",
     terms:       isAr ? "أوافق على" : "I agree to the",
     termsLink:   isAr ? "الشروط والأحكام" : "Terms & Conditions",
     register:    isAr ? "إنشاء الحساب" : "Create account",
-    tabPassword: isAr ? "بكلمة المرور" : "Password",
-    tabWhatsApp: isAr ? "عبر واتساب" : "WhatsApp",
+    tabPassword: isAr ? "بكلمة المرور" : "With password",
+    tabWhatsApp: isAr ? "برمز واتساب" : "With WhatsApp code",
     haveAccount: isAr ? "لديك حساب؟" : "Already have an account?",
     login:       isAr ? "تسجيل الدخول" : "Sign in",
   };
@@ -136,14 +136,14 @@ export default async function RegisterPage({
     password_english_only: isAr ? "كلمة المرور يجب أن تكون بالإنجليزية فقط" : "Password must use English characters only",
     invalid_email:        isAr ? "البريد الإلكتروني غير صحيح" : "Invalid email address",
     invalid_phone:        isAr ? "رقم الهاتف غير صحيح" : "Invalid phone number",
-    email_exists:         isAr ? "البريد الإلكتروني مسجل مسبقاً" : "Email already registered",
+    email_exists:         isAr ? "هذا البريد أو الرقم مسجل من قبل. سجّل الدخول." : "This email or phone already has an account. Please sign in.",
     terms_required:       isAr ? "يجب الموافقة على الشروط والأحكام" : "You must accept the Terms & Conditions",
     server_error:         isAr ? "حدث خطأ، يرجى المحاولة مرة أخرى" : "An error occurred, please try again",
   };
 
   const dir = isAr ? "rtl" : "ltr";
-  const fieldCls = "w-full border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-[color:var(--text)] placeholder-zinc-400 transition focus:border-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-200 dark:border-zinc-700 dark:bg-zinc-800/60 dark:placeholder-zinc-500 dark:focus:border-zinc-500 dark:focus:bg-zinc-800";
-  const labelCls = "block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1";
+  const fieldCls = "min-h-13 w-full border border-[color:var(--input-border)] bg-[color:var(--surface)] px-3 py-3 text-lg text-[color:var(--text)]";
+  const labelCls = "mb-2 block text-base font-semibold text-[color:var(--text)]";
 
   const passwordTabHref = nextPath
     ? `/${locale}/register?method=password&next=${encodeURIComponent(nextPath)}`
@@ -153,33 +153,33 @@ export default async function RegisterPage({
     : `/${locale}/register?method=whatsapp`;
 
   return (
-    <div className="home-sharp min-h-dvh bg-zinc-50 px-4 py-10 dark:bg-zinc-950" dir={dir}>
+    <div className="home-sharp bg-[color:var(--background)] px-4 py-8" dir={dir}>
       <div className="mx-auto w-full max-w-md">
 
         {/* Logo/brand area */}
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-[color:var(--text)]">{t.title}</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t.subtitle}</p>
+          <h1 className="text-3xl font-bold text-[color:var(--text)]">{t.title}</h1>
+          <p className="mt-2 text-base text-[color:var(--text-muted)]">{t.subtitle}</p>
         </div>
 
         {/* Tab switcher */}
         <div className="mb-5 flex border border-zinc-200 dark:border-zinc-700">
           <Link
             href={passwordTabHref}
-            className={`flex-1 py-2.5 text-center text-sm font-semibold transition ${
+            className={`flex-1 flex min-h-13 items-center justify-center px-2 py-2 text-center text-base font-bold transition ${
               authMethod === "password"
-                ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                : "bg-white text-zinc-500 hover:text-zinc-900 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                ? "bg-[color:var(--primary)] text-[color:var(--primary-foreground)]"
+                : "bg-[color:var(--surface)] text-[color:var(--text)] hover:bg-[color:var(--muted)]"
             }`}
           >
             {t.tabPassword}
           </Link>
           <Link
             href={whatsappTabHref}
-            className={`flex-1 border-s border-zinc-200 py-2.5 text-center text-sm font-semibold transition dark:border-zinc-700 ${
+            className={`flex-1 border-s border-zinc-200 flex min-h-13 items-center justify-center px-2 py-2 text-center text-base font-bold transition dark:border-zinc-700 ${
               authMethod === "whatsapp"
-                ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                : "bg-white text-zinc-500 hover:text-zinc-900 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                ? "bg-[color:var(--primary)] text-[color:var(--primary-foreground)]"
+                : "bg-[color:var(--surface)] text-[color:var(--text)] hover:bg-[color:var(--muted)]"
             }`}
           >
             {t.tabWhatsApp}
@@ -188,20 +188,20 @@ export default async function RegisterPage({
 
         {/* Error */}
         {authMethod === "password" && error && error in errors && (
-          <div className="mb-4 border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-800/40 dark:bg-red-950/30 dark:text-red-300">
+          <div role="alert" className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-base font-medium text-red-800 dark:border-red-800/40 dark:bg-red-950/30 dark:text-red-300">
             {errors[error]}
           </div>
         )}
 
         {authMethod === "password" ? (
-          <form action={handleRegister} className="space-y-4 bg-white p-6 shadow-sm dark:bg-zinc-900">
+          <form action={handleRegister} className="space-y-4 bg-white border border-[color:var(--border)] p-4 sm:p-6 dark:bg-zinc-900">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="nextPath" value={nextPath} />
 
             {/* Full Name */}
             <div>
-              <label className={labelCls}>{t.fullName} <span className="text-red-500">*</span></label>
-              <input
+              <label htmlFor="fullName" className={labelCls}>{t.fullName}</label>
+              <input id="fullName"
                 type="text"
                 name="fullName"
                 required
@@ -213,8 +213,8 @@ export default async function RegisterPage({
 
             {/* Email */}
             <div>
-              <label className={labelCls}>{t.email} <span className="text-red-500">*</span></label>
-              <input
+              <label htmlFor="email" className={labelCls}>{t.email}</label>
+              <input id="email"
                 type="email"
                 name="email"
                 required
@@ -228,7 +228,7 @@ export default async function RegisterPage({
 
             {/* Phone */}
             <div>
-              <label className={labelCls}>{t.phone} <span className="text-red-500">*</span></label>
+              <label className={labelCls}>{t.phone}</label>
               <CountryCodeSelect
                 locale={locale}
                 name="phone"
@@ -239,8 +239,8 @@ export default async function RegisterPage({
 
             {/* DOB */}
             <div>
-              <label className={labelCls}>{t.dob} <span className="text-red-500">*</span></label>
-              <input
+              <label htmlFor="dateOfBirth" className={labelCls}>{t.dob}</label>
+              <input id="dateOfBirth"
                 type="date"
                 name="dateOfBirth"
                 required
@@ -249,18 +249,11 @@ export default async function RegisterPage({
               />
             </div>
 
-            {/* Language */}
-            <div>
-              <label className={labelCls}>{t.lang}</label>
-              <select name="preferredLanguage" defaultValue={locale} className={fieldCls}>
-                <option value="en">{t.english}</option>
-                <option value="ar">{t.arabic}</option>
-              </select>
-            </div>
+            <input type="hidden" name="preferredLanguage" value={locale} />
 
             {/* Password */}
             <div>
-              <label className={labelCls}>{t.password} <span className="text-red-500">*</span></label>
+              <label className="block"><span className={labelCls}>{t.password}</span>
               <PasswordInput
                 locale={locale}
                 name="password"
@@ -270,11 +263,12 @@ export default async function RegisterPage({
                 restrictEnglish
                 inputClassName={fieldCls}
               />
+              </label>
             </div>
 
             {/* Confirm Password */}
             <div>
-              <label className={labelCls}>{t.confirm} <span className="text-red-500">*</span></label>
+              <label className="block"><span className={labelCls}>{t.confirm}</span>
               <PasswordInput
                 locale={locale}
                 name="confirmPassword"
@@ -284,20 +278,21 @@ export default async function RegisterPage({
                 restrictEnglish
                 inputClassName={fieldCls}
               />
+              </label>
             </div>
-            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">{t.passHint}</p>
+            <p className="text-base text-[color:var(--text-muted)]">{t.passHint}</p>
 
             {/* Terms */}
-            <label className="flex items-start gap-2.5 text-sm text-zinc-600 dark:text-zinc-300">
+            <label className="flex items-start gap-3 text-base text-[color:var(--text)]">
               <input
                 type="checkbox"
                 name="acceptedTerms"
                 required
-                className="mt-0.5 h-4 w-4 flex-shrink-0 border-zinc-300 dark:border-zinc-600"
+                className="mt-0.5 shrink-0"
               />
               <span>
                 {t.terms}{" "}
-                <Link href={`/${locale}/terms`} className="font-semibold text-[color:var(--text)] underline underline-offset-2">
+                <Link href={`/${locale}/terms`} target="_blank" className="font-semibold text-[color:var(--text)] underline underline-offset-2">
                   {t.termsLink}
                 </Link>
               </span>
@@ -305,20 +300,20 @@ export default async function RegisterPage({
 
             <button
               type="submit"
-              className="mt-1 w-full bg-zinc-900 py-3 text-sm font-bold text-white transition hover:bg-zinc-800 active:scale-[0.98] dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+              className="min-h-14 w-full bg-[color:var(--primary)] px-4 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)]"
             >
               {t.register}
             </button>
           </form>
         ) : (
-          <div className="bg-white shadow-sm dark:bg-zinc-900">
+          <div className="border border-[color:var(--border)] bg-[color:var(--surface)]">
             <WhatsAppAuthCard locale={locale} purpose="register" nextPath={nextPath} />
           </div>
         )}
 
-        <p className="mt-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 text-center text-lg text-[color:var(--text-muted)]">
           {t.haveAccount}{" "}
-          <Link href={`/${locale}/login`} className="font-semibold text-[color:var(--text)] hover:underline">
+          <Link href={nextPath ? `/${locale}/login?next=${encodeURIComponent(nextPath)}` : `/${locale}/login`} className="font-bold text-[color:var(--primary)] underline">
             {t.login}
           </Link>
         </p>

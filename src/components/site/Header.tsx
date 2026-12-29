@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import type { CSSProperties } from "react";
+import { FiBookOpen, FiGift, FiInfo, FiMessageCircle, FiShoppingBag, FiUser, FiUserPlus, FiUsers } from "react-icons/fi";
+import { GiCookingPot, GiPalette, GiTrophyCup } from "react-icons/gi";
 
 import { type Locale } from "@/lib/locale";
 import { getSessionUserById } from "@/lib/db/users";
@@ -17,11 +19,13 @@ import HeaderLocaleLink from "@/components/site/HeaderLocaleLink";
 function NavLink({
   href,
   children,
+  icon,
   variant = "panel",
   tone = "dark",
 }: {
   href: string;
   children: React.ReactNode;
+  icon?: React.ReactNode;
   variant?: "top" | "panel";
   tone?: "dark" | "light";
 }) {
@@ -29,14 +33,15 @@ function NavLink({
     ? "inline-flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-extrabold text-black transition hover:bg-black/10 hover:text-black xl:text-base"
     : "inline-flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-extrabold text-white/95 transition hover:bg-white/14 hover:text-white xl:text-base";
   const panelClasses = tone === "light"
-    ? "flex h-10 items-center whitespace-nowrap px-3 text-sm font-bold text-black transition hover:bg-black/10 hover:text-black"
-    : "flex h-10 items-center whitespace-nowrap px-3 text-sm font-bold text-white/95 transition hover:bg-white/14 hover:text-white";
+    ? "flex min-h-12 items-center gap-3 px-3 text-base font-bold text-black transition hover:bg-black/10 hover:text-black"
+    : "flex min-h-12 items-center gap-3 px-3 text-base font-bold text-white/95 transition hover:bg-white/14 hover:text-white";
 
   return (
     <Link
       href={href}
       className={variant === "top" ? topClasses : panelClasses}
     >
+      {icon ? <span className="shrink-0 text-2xl" aria-hidden="true">{icon}</span> : null}
       {children}
     </Link>
   );
@@ -200,32 +205,31 @@ export default async function Header({ locale }: { locale: Locale }) {
               panelClassName={dropdownPanelClass}
               panelStyle={headerMenuStyle}
             >
-              <NavLink href={`/${locale}/classes/cooking`} tone={navTone}>{t.cooking}</NavLink>
-              <NavLink href={`/${locale}/classes/arts-crafts`} tone={navTone}>{t.arts}</NavLink>
-              <NavLink href={`/${locale}/shop`} tone={navTone}>{t.shop}</NavLink>
-              <NavLink href={`/${locale}/group-booking-events/cooking-competition`} tone={navTone}>
+              {!user ? (
+                <Link
+                  href={`/${locale}/login`}
+                  className={`mb-2 flex min-h-12 items-center justify-center gap-2 px-4 text-base font-extrabold transition hover:brightness-110 ${headerIsDark ? "bg-white text-[#23150f]" : "bg-[#6d2e46] text-white"}`}
+                >
+                  <FiUser className="size-5" aria-hidden="true" />
+                  {t.login}
+                </Link>
+              ) : null}
+              <NavLink href={`/${locale}/classes/cooking`} icon={<GiCookingPot />} tone={navTone}>{t.cooking}</NavLink>
+              <NavLink href={`/${locale}/classes/arts-crafts`} icon={<GiPalette />} tone={navTone}>{t.arts}</NavLink>
+              <NavLink href={`/${locale}/shop`} icon={<FiShoppingBag />} tone={navTone}>{t.shop}</NavLink>
+              <NavLink href={`/${locale}/group-booking-events/cooking-competition`} icon={<GiTrophyCup />} tone={navTone}>
                 {t.competition}
               </NavLink>
-              <NavLink href={`/${locale}/group-booking-events/private-classes`} tone={navTone}>
+              <NavLink href={`/${locale}/group-booking-events/private-classes`} icon={<FiUsers />} tone={navTone}>
                 {t.privateClasses}
               </NavLink>
-              <NavLink href={`/${locale}/group-booking-events/birthday-parties`} tone={navTone}>
+              <NavLink href={`/${locale}/group-booking-events/birthday-parties`} icon={<FiGift />} tone={navTone}>
                 {t.birthday}
               </NavLink>
-              <NavLink href={`/${locale}/about`} tone={navTone}>{t.about}</NavLink>
-              <NavLink href={`/${locale}/contact`} tone={navTone}>{t.contactUs}</NavLink>
-              <NavLink href={`/${locale}/suggest-workshop`} tone={navTone}>{t.suggestWorkshop}</NavLink>
-              <NavLink href={`/${locale}/join-us`} tone={navTone}>{t.joinUs}</NavLink>
-              {!user && (
-                <div className={`mt-2 border-t pt-2 ${headerIsDark ? "border-white/20" : "border-black/10"}`}>
-                  <Link
-                    href={`/${locale}/login`}
-                    className={`flex h-11 items-center justify-center rounded-none px-4 text-sm font-extrabold transition hover:brightness-110 ${headerIsDark ? "bg-white text-[#23150f]" : "bg-[#6d2e46] text-white"}`}
-                  >
-                    {t.login}
-                  </Link>
-                </div>
-              )}
+              <NavLink href={`/${locale}/about`} icon={<FiInfo />} tone={navTone}>{t.about}</NavLink>
+              <NavLink href={`/${locale}/contact`} icon={<FiMessageCircle />} tone={navTone}>{t.contactUs}</NavLink>
+              <NavLink href={`/${locale}/suggest-workshop`} icon={<FiBookOpen />} tone={navTone}>{t.suggestWorkshop}</NavLink>
+              <NavLink href={`/${locale}/join-us`} icon={<FiUserPlus />} tone={navTone}>{t.joinUs}</NavLink>
             </Dropdown>
           </div>
         </div>

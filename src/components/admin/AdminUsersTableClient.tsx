@@ -1,5 +1,6 @@
 'use client';
 
+import AvatarImage from '@/components/admin/AvatarImage';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FiSearch } from 'react-icons/fi';
@@ -104,12 +105,9 @@ export default function AdminUsersTableClient({
                   <tr key={user.id} className="transition hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="relative size-8 shrink-0 overflow-hidden rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-white dark:text-zinc-900">
+                        <div className="relative size-8 shrink-0 overflow-hidden rounded-full bg-zinc-200 text-xs font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
                           {user.profileImage ? (
-                            <span
-                              className="absolute inset-0"
-                              style={{ backgroundImage: `url(${user.profileImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-                            />
+                            <AvatarImage src={user.profileImage} name={user.fullName || 'U'} fill sizes="32px" className="object-cover" />
                           ) : (
                             <div className="flex size-full items-center justify-center">{user.fullName?.charAt(0) || 'U'}</div>
                           )}
@@ -118,14 +116,14 @@ export default function AdminUsersTableClient({
                           <div className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{user.fullName}</div>
                           <div className="truncate text-xs text-zinc-500 dark:text-zinc-400 sm:hidden">{user.email}</div>
                           <div className="truncate text-xs text-zinc-500 dark:text-zinc-400 md:hidden" dir="ltr">
-                            {user.phoneNumber || ''}
+                            <bdi dir="ltr">{user.phoneNumber || ''}</bdi>
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="hidden px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400 sm:table-cell">{user.email}</td>
                     <td className="hidden px-3 py-3 text-xs text-zinc-600 dark:text-zinc-400 md:table-cell" dir="ltr">
-                      {user.phoneNumber || '—'}
+                      <bdi dir="ltr">{user.phoneNumber || '—'}</bdi>
                     </td>
                     <td className="px-3 py-3">
                       <span
@@ -148,7 +146,7 @@ export default function AdminUsersTableClient({
                         {roleLabels[user.role] ?? user.role}
                       </span>
                     </td>
-                    <td className="hidden px-3 py-3 sm:table-cell">
+                    <td className="px-3 py-3">
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                         <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                         {t.active}
@@ -157,7 +155,7 @@ export default function AdminUsersTableClient({
                     <td className="px-3 py-3 text-right">
                       <Link
                         href={`/${locale}/admin/users/${user.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         {t.edit}
                       </Link>

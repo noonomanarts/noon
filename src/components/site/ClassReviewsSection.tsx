@@ -1,5 +1,6 @@
 "use client";
 
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import Link from "next/link";
 import { useState } from "react";
 import { HiStar } from "react-icons/hi2";
@@ -115,7 +116,7 @@ export default function ClassReviewsSection({
       setAverageRating(payload.summary.averageRating);
       setInfo(t.saved);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Failed to save review.");
+      setError(getFriendlyError(submitError, locale));
     } finally {
       setSaving(false);
     }

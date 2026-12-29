@@ -1,5 +1,6 @@
 'use client';
 
+import { formatAmountWithCurrency } from '@/lib/formatNumber';
 import Image from 'next/image';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@/lib/locale';
@@ -237,7 +238,7 @@ export default function AdminEventGiftAddOnsPageClient({ locale }: { locale: Loc
           <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">{t.catalog}</h2>
 
           {loading ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading...</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{isArabic ? 'جارٍ التحميل...' : 'Loading...'}</p>
           ) : orderedItems.length === 0 ? (
             <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.empty}</p>
           ) : (
@@ -249,7 +250,7 @@ export default function AdminEventGiftAddOnsPageClient({ locale }: { locale: Loc
                       {item.image ? (
                         <Image src={item.image} alt={item.nameEn || item.nameAr || t.imageAlt} fill className="object-cover" />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-zinc-400">No image</div>
+                        <div className="flex h-full items-center justify-center text-xs text-zinc-400">{isArabic ? 'بدون صورة' : 'No image'}</div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
@@ -259,7 +260,7 @@ export default function AdminEventGiftAddOnsPageClient({ locale }: { locale: Loc
                       <p className="line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">
                         {(isArabic ? item.descriptionAr : item.descriptionEn) || item.descriptionEn || item.descriptionAr || '-'}
                       </p>
-                      <p className="text-sm font-bold text-coral">{item.unitPrice.toFixed(3)} OMR</p>
+                      <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{formatAmountWithCurrency(item.unitPrice, 'OMR', { locale })}</p>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                         {t.selectedEvents}: {item.appliesTo.map((eventType) => {
                           const match = EVENT_TYPE_OPTIONS.find((option) => option.value === eventType);
@@ -270,7 +271,7 @@ export default function AdminEventGiftAddOnsPageClient({ locale }: { locale: Loc
                         #{item.sortOrder} · {item.isActive ? t.activeLabel : t.inactiveLabel}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex shrink-0 items-start gap-2">
                       <button type="button" onClick={() => startEdit(item)} className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">{t.edit}</button>
                       <button type="button" onClick={() => void removeItem(item)} className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/20">{t.remove}</button>
                     </div>
@@ -383,7 +384,7 @@ export default function AdminEventGiftAddOnsPageClient({ locale }: { locale: Loc
 
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="submit" disabled={saving} className="rounded-lg bg-[color:var(--noon-teal)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60">
-                {saving ? 'Saving...' : editor.id ? t.update : t.create}
+                {saving ? (isArabic ? 'جارٍ الحفظ...' : 'Saving...') : editor.id ? t.update : t.create}
               </button>
               {editor.id ? (
                 <button type="button" onClick={() => setEditor(emptyEditor)} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">

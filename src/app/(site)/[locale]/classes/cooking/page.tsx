@@ -4,9 +4,8 @@ import { readSessionUserId } from '@/lib/sessionToken';
 import Image from "next/image";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { FiArrowRight, FiBookOpen, FiCalendar, FiUser } from "react-icons/fi";
+import { FiArrowRight, FiCalendar, FiUser } from "react-icons/fi";
 import { GiChefToque } from "react-icons/gi";
-import { HiOutlineBanknotes } from "react-icons/hi2";
 
 import { findManyClasses } from "@/lib/db/classes";
 import { getClassRepeatRequestSummaries } from "@/lib/db/classRepeatRequests";
@@ -88,13 +87,13 @@ function ClassCard({
       ? `${formatDate(cls.startDateTime)} - ${formatDate(cls.endDateTime)} · ${formatTime(cls.startDateTime)}`
       : `${formatDate(cls.startDateTime)} · ${formatTime(cls.startDateTime)}`
     : t.noUpcomingSessions;
-  const priceText = formatAmountWithCurrency(cls.price, cls.currency);
+  const priceText = formatAmountWithCurrency(cls.price, cls.currency, { locale });
   const isFullyBooked = !isEnded && Math.max(0, cls.seatsTotal - cls.seatsBooked) <= 0;
   const registrationCloseAt = resolveRegistrationCloseAt(cls.startDateTime, cls.registrationCloseAt);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-none border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <Link href={`/${locale}/classes/${cls.slug}`} className="relative block aspect-[4/5] overflow-hidden sm:aspect-[3/4]" aria-label={title}>
+      <Link href={`/${locale}/classes/${cls.slug}`} className="relative block aspect-[4/3] overflow-hidden" aria-label={title}>
         {cls.image ? (
           <Image
             src={cls.image}
@@ -108,16 +107,16 @@ function ClassCard({
           </div>
         )}
         <span
-          className={`absolute top-2 inline-flex max-w-[74%] items-center gap-1 bg-black/65 px-1.5 py-1 text-[9px] font-medium text-white backdrop-blur-sm sm:top-3 sm:gap-1.5 sm:px-3 sm:text-xs ${
+          className={`absolute top-2 inline-flex max-w-[74%] items-center gap-1.5 bg-black/70 px-3 py-1.5 text-sm font-medium text-white sm:top-3 ${
             locale === "ar" ? "left-3" : "right-3"
           }`}
         >
-          <GiChefToque className="size-3 shrink-0 text-yellow-300 sm:size-3.5" />
+          <GiChefToque className="size-4 shrink-0" />
           <span className="truncate">{subCategoryLabel}</span>
         </span>
         {isFullyBooked ? (
           <span
-            className={`absolute bottom-2 inline-flex items-center bg-red-600 px-1.5 py-1 text-[9px] font-semibold text-white sm:bottom-3 sm:px-3 sm:text-xs ${
+            className={`absolute bottom-2 inline-flex items-center bg-red-700 px-3 py-1.5 text-sm font-semibold text-white sm:bottom-3 ${
               locale === "ar" ? "left-3" : "right-3"
             }`}
           >
@@ -125,14 +124,13 @@ function ClassCard({
           </span>
         ) : null}
       </Link>
-      <div className="flex flex-1 flex-col space-y-2 p-3 sm:space-y-3 sm:p-5">
-        <h3 className="line-clamp-2 inline-flex items-start gap-1 text-[12px] font-semibold leading-[1.3] text-[color:var(--text)] sm:gap-2 sm:text-lg sm:leading-6">
-          <FiBookOpen className="mt-0.5 size-3 shrink-0 text-purple-500 sm:size-4" />
+      <div className="flex flex-1 flex-col space-y-3 p-4 sm:p-5">
+        <h3 className="text-xl font-bold leading-snug text-[color:var(--text)]">
           <span>{title}</span>
         </h3>
         {!isEnded ? (
-          <p className="inline-flex items-center gap-1 text-[10px] font-medium leading-4 text-[color:var(--text)] sm:gap-2 sm:text-base">
-            <FiCalendar className="size-3.5 shrink-0 text-teal-500 sm:size-5" />
+          <p className="flex items-center gap-2 text-base font-semibold text-[color:var(--text)]">
+            <FiCalendar className="size-5 shrink-0 text-[color:var(--primary)]" />
             {datetimeText}
           </p>
         ) : null}
@@ -140,14 +138,13 @@ function ClassCard({
           <RegistrationCountdown locale={locale} closesAt={registrationCloseAt.toISOString()} visibleWithinMs={Number.MAX_SAFE_INTEGER} />
         ) : null}
         {trainerName ? (
-          <p className="inline-flex items-center gap-1 text-[9px] leading-4 text-[color:var(--text-muted)] sm:gap-2 sm:text-sm">
-            <FiUser className="size-3 shrink-0 text-indigo-500 sm:size-4" />
+          <p className="flex items-center gap-2 text-base text-[color:var(--text-muted)]">
+            <FiUser className="size-5 shrink-0" />
             {trainerName}
           </p>
         ) : null}
         <div className="mt-auto pt-2">
-          <p className="mb-2 inline-flex items-center gap-1 text-[18px] font-black leading-none text-[color:var(--text)] sm:mb-3 sm:gap-2 sm:text-3xl">
-            <HiOutlineBanknotes className="size-4.5 shrink-0 text-emerald-600 sm:size-6" />
+          <p className="mb-3 text-2xl font-black leading-none text-[color:var(--text)]">
             {priceText}
           </p>
           {isEnded ? (
@@ -163,14 +160,14 @@ function ClassCard({
           ) : (
             <Link
               href={`/${locale}/classes/${cls.slug}`}
-              className={`inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold leading-tight tracking-[0.01em] transition sm:px-4 sm:py-3 sm:text-sm ${
+              className={`inline-flex min-h-13 w-full items-center justify-center gap-2 px-4 py-3 text-lg font-bold leading-tight transition ${
                 isFullyBooked
                   ? "border border-[color:var(--border)] bg-[color:var(--muted)] text-[color:var(--text-muted)] hover:bg-[color:var(--surface)]"
                   : "bg-[color:var(--primary)] text-[color:var(--primary-foreground)] hover:brightness-95"
               }`}
             >
               {isFullyBooked ? t.fullyBooked : t.bookNow}
-              <FiArrowRight className="rtl:rotate-180 size-3 sm:size-3.5" />
+              <FiArrowRight className="rtl:rotate-180 size-5" />
             </Link>
           )}
         </div>
@@ -246,14 +243,14 @@ export default async function CookingClassesPage({
     bookNow: isArabic ? "احجز" : "Book",
     fullyBooked: isArabic ? "اكتمل الحجز" : "Fully Booked",
     noClasses: isArabic
-      ? "لا توجد دروس طبخ منشورة حالياً."
-      : "No published cooking classes right now.",
-    activeClasses: isArabic ? "الورش النشطة" : "Active Workshops",
+      ? "لا توجد ورش طبخ الآن. عد إلينا قريباً."
+      : "No cooking classes right now. Please check back soon.",
+    activeClasses: isArabic ? "الورش القادمة" : "Upcoming classes",
     endedClasses: isArabic ? "ورش منتهية" : "Ended Workshops",
     endedSubtitle: isArabic ? "اطلب إعادتها." : "Request a repeat.",
     duration: isArabic ? "المدة" : "Duration",
     minutes: isArabic ? "دقيقة" : "min",
-    noUpcomingSessions: isArabic ? "لا مواعيد" : "No dates",
+    noUpcomingSessions: isArabic ? "سنعلن الموعد قريباً" : "Date coming soon",
     workshopEnded: isArabic ? "انتهت الورشة" : "Workshop ended",
     backToClasses: isArabic ? "رجوع" : "Back",
   };
@@ -262,7 +259,8 @@ export default async function CookingClassesPage({
   const formatDate = (date: Date | string) => {
     const d = new Date(date);
     return d.toLocaleDateString(isArabic ? "ar-OM-u-nu-latn" : "en-OM", {
-      month: "short",
+      weekday: "long",
+      month: "long",
       day: "numeric",
       timeZone: DISPLAY_TIMEZONE,
     });
@@ -338,7 +336,7 @@ export default async function CookingClassesPage({
                 <div>
                   <h2 className="text-2xl font-semibold text-[color:var(--text)]">{t.activeClasses}</h2>
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
                   {activeClasses.map((cls) => (
                     <ClassCard
                       key={cls.id}
@@ -363,7 +361,7 @@ export default async function CookingClassesPage({
                   <h2 className="text-2xl font-semibold text-[color:var(--text)]">{t.endedClasses}</h2>
                   <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.endedSubtitle}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
                   {endedClasses.map((cls) => (
                     <ClassCard
                       key={cls.id}

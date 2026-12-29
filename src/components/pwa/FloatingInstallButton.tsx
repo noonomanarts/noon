@@ -223,12 +223,12 @@ export default function FloatingInstallButton({
         onClick={handleClick}
         aria-label={labelInstall}
         title={labelInstall}
-        className={`${visibilityClass} group relative items-center justify-center rounded-none border border-white/35 bg-coral text-white shadow-[0_14px_28px_-16px_rgba(0,0,0,0.75)] transition hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-coral/40`}
+        className={`${visibilityClass} group relative items-center justify-center keep-round rounded-full border border-white/35 bg-coral text-white shadow-[0_14px_28px_-16px_rgba(0,0,0,0.75)] transition hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-coral/40`}
         style={{ width: waSize, height: waSize }}
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 animate-ping rounded-none bg-coral opacity-20"
+          className="pointer-events-none absolute inset-0 animate-ping keep-round rounded-full bg-coral opacity-20"
         />
         <svg
           xmlns="http://www.w3.org/2000/svg"

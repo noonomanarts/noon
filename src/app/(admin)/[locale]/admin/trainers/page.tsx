@@ -1,10 +1,12 @@
 'use client';
 
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
+import AvatarImage from '@/components/admin/AvatarImage';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useParams } from 'next/navigation';
+
+import { adminLabel } from '@/lib/adminLabels';
 
 interface Trainer {
   id: string;
@@ -49,6 +51,7 @@ interface User {
 export default function AdminTrainersPage() {
   const params = useParams<{ locale: string }>();
   const locale = params?.locale ?? 'en';
+  const L = (en: string, ar: string) => (locale === 'ar' ? ar : en);
   const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,7 @@ export default function AdminTrainersPage() {
     } catch (error) {
       console.error('Error fetching trainers:', error);
       setTrainers([]);
-      setFeedback({ type: 'error', message: 'Failed to load trainers list.' });
+      setFeedback({ type: 'error', message: L('Failed to load trainers list.', 'تعذّر تحميل قائمة المدربين.') });
     }
   };
 
@@ -95,7 +98,7 @@ export default function AdminTrainersPage() {
     } catch (error) {
       console.error('Error fetching users:', error);
       setAllUsers([]);
-      setFeedback({ type: 'error', message: 'Failed to load users list.' });
+      setFeedback({ type: 'error', message: L('Failed to load users list.', 'تعذّر تحميل قائمة المستخدمين.') });
     }
   };
 
@@ -118,17 +121,17 @@ export default function AdminTrainersPage() {
         await fetchAllUsers();
         setShowPromoteModal(false);
         setSelectedUser(null);
-        setFeedback({ type: 'success', message: 'User promoted to trainer successfully.' });
+        setFeedback({ type: 'success', message: L('User promoted to trainer successfully.', 'تمت ترقية المستخدم إلى مدرب.') });
       } else {
         const payload = await response.json().catch(() => ({}));
         setFeedback({
           type: 'error',
-          message: typeof payload?.error === 'string' ? payload.error : 'Failed to promote user.',
+          message: typeof payload?.error === 'string' ? payload.error : L('Failed to promote user.', 'تعذّرت ترقية المستخدم.'),
         });
       }
     } catch (error) {
       console.error('Error promoting user:', error);
-      setFeedback({ type: 'error', message: 'Error promoting user to trainer.' });
+      setFeedback({ type: 'error', message: L('Error promoting user to trainer.', 'حدث خطأ أثناء ترقية المستخدم.') });
     } finally {
       setPromotingUserId(null);
     }
@@ -161,7 +164,7 @@ export default function AdminTrainersPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-white">Trainers</h1>
+        <h1 className="text-xl font-bold text-zinc-900 dark:text-white">{L('Trainers', 'المدربون')}</h1>
       </div>
 
       {feedback && (
@@ -182,8 +185,8 @@ export default function AdminTrainersPage() {
         value={view}
         onValueChange={setView}
         items={[
-          { value: 'trainers', label: 'Trainers', badge: trainers.length },
-          { value: 'all-users', label: 'All Users' },
+          { value: 'trainers', label: L('Trainers', 'المدربون'), badge: trainers.length },
+          { value: 'all-users', label: L('All Users', 'كل المستخدمين') },
         ]}
       />
 
@@ -191,13 +194,13 @@ export default function AdminTrainersPage() {
       <div className="relative">
         <input
           type="text"
-          placeholder="Search by name or email..."
+          placeholder={L('Search by name or email...', 'ابحث بالاسم أو البريد الإلكتروني...')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 pl-10 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+          className="w-full rounded-lg border border-zinc-200 bg-white px-4 py-2 ps-10 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
         />
         <svg
-          className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400"
+          className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -216,7 +219,7 @@ export default function AdminTrainersPage() {
         <div className="flex items-center justify-center rounded-xl border border-zinc-200 bg-white py-12 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col items-center gap-3">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-200 border-t-blue-600 dark:border-zinc-700 dark:border-t-blue-500"></div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">Loading...</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{L('Loading...', 'جارٍ التحميل...')}</p>
           </div>
         </div>
       ) : view === 'trainers' ? (
@@ -225,20 +228,20 @@ export default function AdminTrainersPage() {
             <table className="w-full">
               <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50">
                 <tr>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Trainer</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 md:table-cell">Names</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 lg:table-cell">#</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:table-cell">Contact</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 lg:table-cell">Exp.</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 xl:table-cell">Tiers</th>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Status</th>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Actions</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Trainer', 'المدرب')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-md:hidden">{L('Names', 'الأسماء المعروضة')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-lg:hidden">#</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Contact', 'التواصل')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-lg:hidden">{L('Exp.', 'الخبرة')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:max-xl:hidden">{L('Tiers', 'الشرائح')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Status', 'الحالة')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Actions', 'الإجراءات')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {filteredTrainers.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">No trainers found</td>
+                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">{L('No trainers found', 'لا يوجد مدربون')}</td>
                   </tr>
                 ) : (
                   filteredTrainers.map((trainer) => (
@@ -247,7 +250,7 @@ export default function AdminTrainersPage() {
                         <div className="flex items-center gap-2.5">
                           <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                             {trainer.profileImage ? (
-                              <Image src={trainer.profileImage} alt={trainer.fullName} width={32} height={32} className="h-full w-full object-cover" />
+                              <AvatarImage src={trainer.profileImage} name={trainer.fullName} width={32} height={32} className="h-full w-full object-cover" />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-xs font-semibold text-white">
                                 {trainer.fullName.charAt(0).toUpperCase()}
@@ -260,40 +263,40 @@ export default function AdminTrainersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="hidden px-3 py-3 md:table-cell">
+                      <td className="px-3 py-3 sm:max-md:hidden">
                         <div className="space-y-0.5 text-xs">
                           <div className="text-zinc-900 dark:text-white">{trainer.profile?.displayNameEn || '—'}</div>
                           <div className="text-zinc-500 dark:text-zinc-400">{trainer.profile?.displayNameAr || '—'}</div>
                         </div>
                       </td>
-                      <td className="hidden px-3 py-3 text-xs text-zinc-900 dark:text-white lg:table-cell">{trainer.profile?.displayOrder ?? '—'}</td>
-                      <td className="hidden px-3 py-3 sm:table-cell">
+                      <td className="px-3 py-3 text-xs text-zinc-900 dark:text-white sm:max-lg:hidden">{trainer.profile?.displayOrder ?? '—'}</td>
+                      <td className="px-3 py-3">
                         <div className="text-xs">
                           <div className="truncate text-zinc-900 dark:text-white">{trainer.email}</div>
-                          <div className="text-zinc-500 dark:text-zinc-400">{trainer.phoneNumber || '—'}</div>
+                          <div className="text-zinc-500 dark:text-zinc-400"><bdi dir="ltr">{trainer.phoneNumber || '—'}</bdi></div>
                         </div>
                       </td>
-                      <td className="hidden px-3 py-3 text-xs text-zinc-900 dark:text-white lg:table-cell">
-                        {trainer.profile?.experience ? `${trainer.profile.experience}y` : '—'}
+                      <td className="px-3 py-3 text-xs text-zinc-900 dark:text-white sm:max-lg:hidden">
+                        {trainer.profile?.experience ? L(`${trainer.profile.experience}y`, `${trainer.profile.experience} سنة`) : '—'}
                       </td>
-                      <td className="hidden px-3 py-3 xl:table-cell">
+                      <td className="px-3 py-3 sm:max-xl:hidden">
                         <div className="space-y-0.5 text-xs text-zinc-600 dark:text-zinc-300">
                           {trainer.profile?.shareTiers?.length ? (
                             trainer.profile.shareTiers.map((tier, index) => (
                               <div key={`${trainer.id}-tier-${index}`}>{tier.minParticipants}-{tier.maxParticipants ?? '+'}:{tier.percent.toFixed(0)}%</div>
                             ))
-                          ) : <div>Default</div>}
+                          ) : <div>{L('Default', 'افتراضي')}</div>}
                         </div>
                       </td>
                       <td className="px-3 py-3">
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${trainer.status === 'ACTIVE' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'}`}>
-                          {trainer.status === 'ACTIVE' ? 'Active' : 'Inactive'}
+                          {trainer.status === 'ACTIVE' ? L('Active', 'نشط') : L('Inactive', 'غير نشط')}
                         </span>
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col gap-1">
-                          <Link href={`/${locale}/admin/trainers/${trainer.id}/dashboard`} className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">Dashboard</Link>
-                          <Link href={`/${locale}/admin/trainers/${trainer.id}/edit`} className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Edit</Link>
+                          <Link href={`/${locale}/admin/trainers/${trainer.id}/dashboard`} className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300">{L('Dashboard', 'لوحة المدرب')}</Link>
+                          <Link href={`/${locale}/admin/trainers/${trainer.id}/edit`} className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">{L('Edit', 'تعديل')}</Link>
                         </div>
                       </td>
                     </tr>
@@ -309,16 +312,16 @@ export default function AdminTrainersPage() {
             <table className="w-full">
               <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50">
                 <tr>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">User</th>
-                  <th className="hidden px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300 sm:table-cell">Contact</th>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Role</th>
-                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">Actions</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('User', 'المستخدم')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Contact', 'التواصل')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Role', 'الدور')}</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">{L('Actions', 'الإجراءات')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">No users found</td>
+                    <td colSpan={4} className="px-4 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">{L('No users found', 'لا يوجد مستخدمون')}</td>
                   </tr>
                 ) : (
                   filteredUsers.map((user) => (
@@ -327,22 +330,21 @@ export default function AdminTrainersPage() {
                         <div className="text-sm font-medium text-zinc-900 dark:text-white">{user.fullName}</div>
                         <div className="text-xs text-zinc-500 dark:text-zinc-400 sm:hidden">{user.email}</div>
                       </td>
-                      <td className="hidden px-3 py-3 sm:table-cell">
+                      <td className="px-3 py-3">
                         <div className="text-xs">
                           <div className="text-zinc-900 dark:text-white">{user.email}</div>
-                          <div className="text-zinc-500 dark:text-zinc-400">{user.phoneNumber || '—'}</div>
+                          <div className="text-zinc-500 dark:text-zinc-400"><bdi dir="ltr">{user.phoneNumber || '—'}</bdi></div>
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        <span className="inline-flex rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">{user.role}</span>
+                        <span className="inline-flex rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">{adminLabel(user.role, locale)}</span>
                       </td>
                       <td className="px-3 py-3">
                         <button
                           onClick={() => { setSelectedUser(user.id); setShowPromoteModal(true); }}
                           className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                         >
-                          Promote
-                        </button>
+                          {L('Promote', 'ترقية إلى مدرب')}</button>
                       </td>
                     </tr>
                   ))
@@ -358,8 +360,7 @@ export default function AdminTrainersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-zinc-900">
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
-              Promote to Trainer
-            </h3>
+              {L('Promote to Trainer', 'ترقية إلى مدرب')}</h3>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
               Are you sure you want to promote this user to a trainer? You&apos;ll be able to edit their profile afterward.
             </p>
@@ -371,14 +372,13 @@ export default function AdminTrainersPage() {
                 }}
                 className="flex-1 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
-                Cancel
-              </button>
+                {L('Cancel', 'إلغاء')}</button>
               <button
                 disabled={promotingUserId === selectedUser}
                 onClick={() => handlePromoteToTrainer(selectedUser)}
                 className="flex-1 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
-                {promotingUserId === selectedUser ? 'Promoting...' : 'Promote'}
+                {promotingUserId === selectedUser ? L('Promoting...', 'جارٍ الترقية...') : L('Promote', 'ترقية إلى مدرب')}
               </button>
             </div>
           </div>

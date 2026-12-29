@@ -8,6 +8,7 @@ import LocaleSwitcher from "@/components/site/LocaleSwitcher";
 import AdminProfileMenu from "@/components/admin/AdminProfileMenu";
 import AdminNotificationCenter from "@/components/admin/AdminNotificationCenter";
 import MobileSidebar from "@/components/admin/MobileSidebar";
+import AdminTableLabels from "@/components/admin/AdminTableLabels";
 import DashboardSidebar from "@/components/admin/DashboardSidebar";
 
 type WorkerIconName = "FiGrid" | "FiPackage" | "FiShoppingCart" | "FiTruck" | "FiPrinter" | "FiBell";
@@ -141,6 +142,7 @@ export default async function WorkerLayout({
       className="admin-panel flex min-h-dvh bg-zinc-100 dark:bg-zinc-950"
       dir={isRTL ? "rtl" : "ltr"}
     >
+      <AdminTableLabels />
       <DashboardSidebar
         locale={locale}
         menuItems={menuItems}

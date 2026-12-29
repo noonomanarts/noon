@@ -40,7 +40,7 @@ export default async function AccountLayout({
       <div className="mb-6 rounded-none border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="keep-profile-round relative size-14 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--muted)]">
+            <span className="keep-round relative size-14 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--muted)]">
               {user.profileImage ? (
                 <Image src={user.profileImage} alt={user.fullName} fill sizes="56px" className="object-cover" />
               ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { currencyLabel } from '@/lib/formatNumber';
 import Link from "next/link";
 import { useMemo } from "react";
 import type { InShopSale, InShopSaleItem } from "@/lib/db/types";
@@ -139,7 +140,7 @@ export default function WorkerSalesClient({ locale, sales, canPrintBills }: Prop
                       </span>
                       {sale.discount_amount > 0 && (
                         <span className="text-amber-600">
-                          {t.discount}: -{sale.discount_amount.toFixed(3)} {sale.currency}
+                          {t.discount}: -{sale.discount_amount.toFixed(3)} {currencyLabel(sale.currency, locale)}
                         </span>
                       )}
                     </div>
@@ -148,7 +149,7 @@ export default function WorkerSalesClient({ locale, sales, canPrintBills }: Prop
                   <div className="flex flex-col items-end gap-2">
                     <div className="flex items-center gap-1 text-lg font-bold text-zinc-900 dark:text-white">
                       <FiDollarSign className="h-5 w-5 text-emerald-500" />
-                      {sale.total_amount.toFixed(3)} {sale.currency}
+                      {sale.total_amount.toFixed(3)} {currencyLabel(sale.currency, locale)}
                     </div>
                     
                     {canPrintBills && !sale.voided_at && (

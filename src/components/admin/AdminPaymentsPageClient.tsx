@@ -1,8 +1,8 @@
 'use client';
 
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
+import AvatarImage from '@/components/admin/AvatarImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import type { Locale } from '@/lib/locale';
 import { formatAmountWithCurrency } from '@/lib/formatNumber';
@@ -495,14 +495,14 @@ export default function AdminPaymentsPageClient({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: text.paidAmount, value: formatAmountWithCurrency(summary.paidAmount, summaryCurrency), tone: 'text-emerald-700 dark:text-emerald-300' },
+          { label: text.paidAmount, value: formatAmountWithCurrency(summary.paidAmount, summaryCurrency, { locale }), tone: 'text-emerald-700 dark:text-emerald-300' },
           { label: text.paidCount, value: String(summary.paidCount), tone: 'text-zinc-900 dark:text-white' },
           { label: text.pendingCount, value: String(summary.pendingCount), tone: 'text-amber-700 dark:text-amber-300' },
           { label: text.failedCount, value: String(summary.failedCount), tone: 'text-rose-700 dark:text-rose-300' },
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{card.label}</p>
-            <p className={`mt-1 text-xl font-bold ${card.tone}`} dir="ltr">{card.value}</p>
+            <p className={`mt-1 text-xl font-bold ${card.tone}`}>{card.value}</p>
           </div>
         ))}
       </div>
@@ -625,16 +625,16 @@ export default function AdminPaymentsPageClient({
                         <div className="flex items-center gap-3">
                           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
                             {payment.user_profile_image ? (
-                              <Image src={payment.user_profile_image} alt="" fill sizes="36px" className="object-cover" />
+                              <AvatarImage src={payment.user_profile_image} name={payment.user_full_name ?? ''} fill sizes="36px" className="object-cover" />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                                 {displayName.charAt(0).toUpperCase()}
                               </div>
                             )}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 max-w-[13rem]">
                             <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{displayName}</p>
-                            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400" dir="ltr">
+                            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400" dir="ltr" title={payment.user_email || payment.user_phone_number || ''}>
                               {payment.user_email || payment.user_phone_number || ''}
                             </p>
                           </div>
@@ -656,8 +656,8 @@ export default function AdminPaymentsPageClient({
                           </p>
                         ) : null}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-zinc-900 dark:text-white" dir="ltr">
-                        {formatAmountWithCurrency(payment.amount, payment.currency)}
+                      <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-zinc-900 dark:text-white">
+                        {formatAmountWithCurrency(payment.amount, payment.currency, { locale })}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{methodLabel(payment.method)}</td>
                       <td className="px-4 py-3">
@@ -670,7 +670,7 @@ export default function AdminPaymentsPageClient({
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{formatDate(payment.activity_at)}</td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                           {href ? (
                             <Link
                               href={href}

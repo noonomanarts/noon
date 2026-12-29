@@ -91,13 +91,12 @@ export default async function AdminUsersPage({
           <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          <span className="hidden sm:inline">{t.addUser}</span>
-          <span className="sm:hidden">Add</span>
+          <span>{t.addUser}</span>
         </Link>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-2 lg:grid-cols-8">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
         <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{t.totalUsers}</div>
           <div className="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">{stats.total}</div>

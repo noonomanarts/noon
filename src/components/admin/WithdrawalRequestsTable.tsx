@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Image from 'next/image';
+import AvatarImage from '@/components/admin/AvatarImage';
 import { FiCheckCircle, FiXCircle, FiX, FiLoader } from 'react-icons/fi';
 import type { Locale } from '@/lib/locale';
 import { formatAmountWithCurrency } from '@/lib/formatNumber';
@@ -335,7 +335,7 @@ export function WithdrawalRequestsTable({ locale }: WithdrawalRequestsTableProps
                       <div className="flex items-start gap-2.5">
                         <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
                           {request.user_profile_image ? (
-                            <Image src={request.user_profile_image} alt={request.user_full_name} fill sizes="32px" className="object-cover" />
+                            <AvatarImage src={request.user_profile_image} name={request.user_full_name} fill sizes="32px" className="object-cover" />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                               {(request.user_full_name?.charAt(0) || 'U').toUpperCase()}
@@ -349,7 +349,7 @@ export function WithdrawalRequestsTable({ locale }: WithdrawalRequestsTableProps
                       </div>
                     </td>
                     <td className="px-3 py-3 text-sm font-medium text-gray-900 dark:text-white">
-                      {formatAmountWithCurrency(Math.abs(request.amount), 'OMR')}
+                      {formatAmountWithCurrency(Math.abs(request.amount), 'OMR', { locale })}
                     </td>
                     <td className="px-3 py-3">
                       <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusColor(request.status)}`}>
@@ -442,7 +442,7 @@ export function WithdrawalRequestsTable({ locale }: WithdrawalRequestsTableProps
                   {locale === 'ar' ? 'المستخدم' : 'User'}: <span className="font-semibold text-gray-900 dark:text-white">{selectedRequest.user_full_name}</span>
                 </p>
                 <p className="text-sm text-gray-600 dark:text-zinc-300 mt-1">
-                  {locale === 'ar' ? 'المبلغ' : 'Amount'}: <span className="font-semibold text-gray-900 dark:text-white">{formatAmountWithCurrency(Math.abs(selectedRequest.amount), 'OMR')}</span>
+                  {locale === 'ar' ? 'المبلغ' : 'Amount'}: <span className="font-semibold text-gray-900 dark:text-white">{formatAmountWithCurrency(Math.abs(selectedRequest.amount), 'OMR', { locale })}</span>
                 </p>
               </div>
 

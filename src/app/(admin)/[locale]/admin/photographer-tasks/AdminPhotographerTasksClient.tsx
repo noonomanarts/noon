@@ -47,7 +47,7 @@ export default function AdminPhotographerTasksClient({
   initialTasks,
 }: Props) {
   const isRTL = locale === "ar";
-  const { confirm } = useAppFeedback();
+  const { confirm, toast } = useAppFeedback();
   const photographerExists = dashboardUsers.length > 0;
   const [tasks, setTasks] = useState(initialTasks);
   const [filter, setFilter] = useState<FilterStatus>("ALL");
@@ -144,6 +144,14 @@ export default function AdminPhotographerTasksClient({
     setShowForm(true);
   }
 
+  const showFailed = useCallback(() => {
+    toast({
+      title: isRTL ? 'لم يتم حفظ التغيير' : 'The change was not saved',
+      message: isRTL ? 'حاول مرة أخرى.' : 'Try again.',
+      tone: 'error',
+    });
+  }, [isRTL, toast]);
+
   const handleSave = useCallback(async () => {
     if (!formTitle.trim()) return;
     setSaving(true);
@@ -170,6 +178,8 @@ export default function AdminPhotographerTasksClient({
           const { task } = await res.json();
           setTasks((prev) => prev.map((t) => (t.id === editingTask.id ? task : t)));
           resetForm();
+        } else {
+          showFailed();
         }
       } else {
         // Create
@@ -192,12 +202,16 @@ export default function AdminPhotographerTasksClient({
           const { task } = await res.json();
           setTasks((prev) => [task, ...prev]);
           resetForm();
+        } else {
+          showFailed();
         }
       }
+    } catch {
+      showFailed();
     } finally {
       setSaving(false);
     }
-  }, [editingTask, formDescription, formDescriptionAr, formDueDate, formNotes, formNotesAr, formPriority, formTitle, formTitleAr, resetForm, selectedAssigneeId]);
+  }, [editingTask, showFailed, formDescription, formDescriptionAr, formDueDate, formNotes, formNotesAr, formPriority, formTitle, formTitleAr, resetForm, selectedAssigneeId]);
 
   const handleDelete = useCallback(async (taskId: string) => {
     const confirmed = await confirm({
@@ -215,11 +229,15 @@ export default function AdminPhotographerTasksClient({
       });
       if (res.ok) {
         setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      } else {
+        showFailed();
       }
+    } catch {
+      showFailed();
     } finally {
       setDeletingId(null);
     }
-  }, [confirm, isRTL, t.confirmDelete]);
+  }, [confirm, showFailed, isRTL, t.confirmDelete]);
 
   const handleStatusChange = useCallback(async (taskId: string, newStatus: string) => {
     try {
@@ -231,9 +249,13 @@ export default function AdminPhotographerTasksClient({
       if (res.ok) {
         const { task } = await res.json();
         setTasks((prev) => prev.map((t) => (t.id === taskId ? task : t)));
+      } else {
+        showFailed();
       }
-    } catch { /* ignore */ }
-  }, []);
+    } catch {
+      showFailed();
+    }
+  }, [showFailed]);
 
   function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString(isRTL ? "ar-SA" : "en-US", {
@@ -279,8 +301,7 @@ export default function AdminPhotographerTasksClient({
           className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 transition-colors dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           <FiPlus className="size-4" />
-          <span className="hidden sm:inline">{t.addTask}</span>
-          <span className="sm:hidden">Add</span>
+          <span>{t.addTask}</span>
         </button>
       </div>
 
@@ -512,7 +533,7 @@ export default function AdminPhotographerTasksClient({
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${priorityConf.color}`}>
+                      <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${priorityConf.color}`}>
                         {isRTL ? priorityConf.labelAr : priorityConf.label}
                       </span>
                     </td>

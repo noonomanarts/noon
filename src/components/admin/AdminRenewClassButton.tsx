@@ -26,7 +26,7 @@ export default function AdminRenewClassButton({
   const { toast } = useAppFeedback();
   const [loading, setLoading] = useState(false);
 
-  const buttonLabel = label || (locale === 'ar' ? 'رينيو الورشة' : 'Renew Class');
+  const buttonLabel = label || (locale === 'ar' ? 'تجديد الورشة' : 'Renew Class');
   const buttonLoadingLabel = loadingLabel || (locale === 'ar' ? 'جاري إنشاء ورشة جديدة...' : 'Creating new class...');
 
   async function renewClass() {

@@ -1,9 +1,10 @@
 'use client';
 
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { useEffect, useMemo, useState } from 'react';
 import { formatNoonDateTime } from '@/lib/dateTime';
 import type { Locale } from '@/lib/locale';
-import { formatDurationClock } from '@/lib/formatDuration';
+import { formatDurationWords } from '@/lib/formatDuration';
 
 type AvailabilityResponse = {
   days: Array<{
@@ -113,7 +114,7 @@ export default function PublicEventAvailabilityPicker({
         }
       } catch (requestError) {
         if (ignore) return;
-        setError(requestError instanceof Error ? requestError.message : 'Failed to load availability');
+        setError(getFriendlyError(requestError, locale));
         setAvailability(null);
       } finally {
         if (!ignore) {
@@ -202,8 +203,8 @@ export default function PublicEventAvailabilityPicker({
 
   const durationLabel = useMemo(() => {
     if (!availability) return '';
-    return formatDurationClock(availability.durationMinutes);
-  }, [availability]);
+    return formatDurationWords(availability.durationMinutes, locale);
+  }, [availability, locale]);
 
   const weekDayHeaders = useMemo(() => {
     return Array.from({ length: 7 }).map((_, index) =>
@@ -229,24 +230,17 @@ export default function PublicEventAvailabilityPicker({
 
   const t = {
     title: isArabic ? 'التواريخ والأوقات المتاحة' : 'Available Dates & Times',
-    subtitle: isArabic
-      ? 'الأسلات المعروضة مباشرة من جدول نون وتُحدَّث حسب الحجوزات والبلوكات.'
-      : 'Slots are pulled directly from Noon availability and update around bookings and blocks.',
+    subtitle: isArabic ? 'اختر يوماً ووقتاً يناسبك.' : 'Choose a day and time that suit you.',
     duration: isArabic ? 'مدة الحجز' : 'Booking length',
     timezone: isArabic ? 'المنطقة الزمنية' : 'Timezone',
-    chooseDay: isArabic ? 'اختاري اليوم' : 'Choose a day',
-    chooseTime: isArabic ? 'اختاري الوقت' : 'Choose a time',
-    dayColumn: isArabic ? 'التاريخ' : 'Date',
-    slotsColumn: isArabic ? 'الأوقات' : 'Slots',
-    timeColumn: isArabic ? 'الوقت' : 'Time',
-    durationColumn: isArabic ? 'المدة' : 'Duration',
-    prev: isArabic ? 'السابق' : 'Prev',
-    next: isArabic ? 'التالي' : 'Next',
-    today: isArabic ? 'اليوم' : 'Today',
-    selectedDate: isArabic ? 'التاريخ المختار' : 'Selected date',
+    chooseDay: isArabic ? 'اختر اليوم' : 'Choose a day',
+    chooseTime: isArabic ? 'اختر الوقت' : 'Choose a time',
+    prev: isArabic ? 'الشهر السابق' : 'Last month',
+    next: isArabic ? 'الشهر التالي' : 'Next month',
+    selectedDate: isArabic ? 'اليوم الذي اخترته' : 'Your day',
     noTimesForDay: isArabic ? 'لا توجد أوقات متاحة لهذا اليوم.' : 'No available times for this date.',
-    loading: isArabic ? 'جاري تحميل التوفر...' : 'Loading availability...',
-    empty: isArabic ? 'لا توجد مواعيد متاحة حالياً. جرّبي لاحقاً.' : 'No slots are currently available. Please check back later.',
+    loading: isArabic ? 'لحظة من فضلك...' : 'One moment...',
+    empty: isArabic ? 'لا توجد مواعيد الآن. حاول لاحقاً أو تواصل معنا.' : 'No slots are currently available. Please check back later.',
     retry: isArabic ? 'إعادة المحاولة' : 'Retry',
   };
 
@@ -282,7 +276,7 @@ export default function PublicEventAvailabilityPicker({
   }
 
   return (
-    <div className="noon-border-strong rounded-3xl border-2 border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
+    <div className="noon-border-strong rounded-3xl border-2 border-[color:var(--border)] bg-[color:var(--surface)] p-2 sm:p-6">
       {showHeader ? (
         <div className="flex flex-col gap-3 border-b border-[color:var(--border)] pb-5">
           <div>
@@ -303,7 +297,7 @@ export default function PublicEventAvailabilityPicker({
       {layoutVariant === 'tables' ? (
         <div className={`${showHeader ? 'mt-6' : ''} grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]`}>
           <div>
-            <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.chooseDay}</p>
+            <p className="mb-3 text-lg font-bold text-[color:var(--text)]">{t.chooseDay}</p>
             <div className="noon-border-strong overflow-hidden rounded-2xl border-2 border-[color:var(--border)] bg-[color:var(--surface)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--border)] p-3">
                 <div className="flex gap-2">
@@ -316,7 +310,7 @@ export default function PublicEventAvailabilityPicker({
                       }
                     }}
                     disabled={availableMonthKeys.indexOf(visibleMonthKey) <= 0}
-                    className="rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg border border-[color:var(--border)] min-h-12 px-3 py-2 text-base font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {t.prev}
                   </button>
@@ -332,26 +326,9 @@ export default function PublicEventAvailabilityPicker({
                       availableMonthKeys.indexOf(visibleMonthKey) < 0 ||
                       availableMonthKeys.indexOf(visibleMonthKey) >= availableMonthKeys.length - 1
                     }
-                    className="rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg border border-[color:var(--border)] min-h-12 px-3 py-2 text-base font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {t.next}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const todayKey = toDateKey(new Date());
-                      const todayMonth = todayKey.slice(0, 7);
-                      if (availableMonthKeys.includes(todayMonth)) {
-                        setVisibleMonthKey(todayMonth);
-                      }
-                      const day = daysByDate.get(todayKey);
-                      if (day) {
-                        onChange({ date: day.date, time: day.slots[0]?.time ?? '' });
-                      }
-                    }}
-                    className="rounded-lg border border-[color:var(--border)] px-3 py-1.5 text-xs font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)]"
-                  >
-                    {t.today}
                   </button>
                 </div>
                 <p className="text-sm font-semibold text-[color:var(--text)]">
@@ -359,7 +336,7 @@ export default function PublicEventAvailabilityPicker({
                 </p>
               </div>
 
-              <div className="grid grid-cols-7 border-b border-[color:var(--border)] bg-[color:var(--muted)]/60 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--text-subtle)]">
+              <div className="grid grid-cols-7 border-b border-[color:var(--border)] bg-[color:var(--muted)]/60 text-center text-sm font-semibold text-[color:var(--text-subtle)]">
                 {weekDayHeaders.map((dayName, index) => (
                   <div key={`${index}-${dayName}`} className="whitespace-nowrap px-1 py-2" title={dayName}>
                     <span className="sm:hidden" aria-hidden="true">{weekDayNarrowHeaders[index]}</span>
@@ -415,7 +392,7 @@ export default function PublicEventAvailabilityPicker({
                       }`}
                     >
                       <span
-                        className={`inline-flex size-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full text-xs font-bold tabular-nums sm:size-8 sm:text-sm ${
+                        className={`inline-flex size-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full text-base font-bold tabular-nums ${
                           isSelected
                             ? 'bg-[color:var(--primary)] text-[color:var(--primary-foreground)]'
                             : isToday
@@ -433,69 +410,42 @@ export default function PublicEventAvailabilityPicker({
           </div>
 
           <div>
-            <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.chooseTime}</p>
+            <p className="mb-3 text-lg font-bold text-[color:var(--text)]">{t.chooseTime}</p>
             <div className="mb-3 rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)]/40 px-3 py-2 text-sm">
               <span className="font-semibold text-[color:var(--text)]">{t.selectedDate}: </span>
               <span className="text-[color:var(--text-muted)]">{formatDay(locale, selectedDay.date)}</span>
             </div>
-            <div className="noon-border-strong overflow-hidden rounded-2xl border-2 border-[color:var(--border)]">
-              <table className="w-full table-fixed text-sm">
-                <thead className="bg-[color:var(--muted)]/70">
-                  <tr>
-                    <th className="px-4 py-3 text-start font-semibold text-[color:var(--text)]">{t.timeColumn}</th>
-                    <th className="px-4 py-3 text-start font-semibold text-[color:var(--text)]">{t.durationColumn}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selectedDay.slots.length === 0 ? (
-                    <tr className="border-t border-[color:var(--border)]">
-                      <td colSpan={2} className="px-4 py-4 text-sm text-[color:var(--text-muted)]">
-                        {t.noTimesForDay}
-                      </td>
-                    </tr>
-                  ) : (
-                    selectedDay.slots.map((slot) => {
-                      const isSelected = selectedDay.date === selectedDate && slot.time === selectedTime;
-                      return (
-                        <tr
-                          key={slot.startDateTime}
-                          className={`border-t border-[color:var(--border)] transition ${
-                            isSelected
-                              ? 'bg-[color:var(--primary)] text-[color:var(--primary-foreground)]'
-                              : 'hover:bg-[color:var(--muted)]/60'
-                          }`}
-                        >
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => onChange({ date: selectedDay.date, time: slot.time })}
-                              className="w-full text-start font-semibold"
-                            >
-                              {formatSlot(locale, slot.time)}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => onChange({ date: selectedDay.date, time: slot.time })}
-                              className="w-full text-start"
-                            >
-                              {durationLabel}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+            {selectedDay.slots.length === 0 ? (
+              <p className="text-base text-[color:var(--text-muted)]">{t.noTimesForDay}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {selectedDay.slots.map((slot) => {
+                  const isSelected = selectedDay.date === selectedDate && slot.time === selectedTime;
+                  return (
+                    <button
+                      key={slot.startDateTime}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onChange({ date: selectedDay.date, time: slot.time })}
+                      className={`min-h-14 border px-2 py-3 text-lg font-bold transition ${
+                        isSelected
+                          ? 'border-[color:var(--primary)] bg-[color:var(--primary)] text-[color:var(--primary-foreground)]'
+                          : 'border-[color:var(--input-border)] bg-[color:var(--surface)] text-[color:var(--text)] hover:bg-[color:var(--muted)]'
+                      }`}
+                    >
+                      {formatSlot(locale, slot.time)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-3 text-base text-[color:var(--text-muted)]">{t.duration}: {durationLabel}</p>
           </div>
         </div>
       ) : (
         <>
           <div className="mt-5">
-            <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.chooseDay}</p>
+            <p className="mb-3 text-lg font-bold text-[color:var(--text)]">{t.chooseDay}</p>
             <div className="flex gap-3 overflow-x-auto pb-2">
               {availability.days.map((day) => (
                 <button
@@ -518,7 +468,7 @@ export default function PublicEventAvailabilityPicker({
           </div>
 
           <div className="mt-6">
-            <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.chooseTime}</p>
+            <p className="mb-3 text-lg font-bold text-[color:var(--text)]">{t.chooseTime}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {selectedDay.slots.map((slot) => (
                 <button

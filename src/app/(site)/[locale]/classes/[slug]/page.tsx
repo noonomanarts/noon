@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GiChefToque } from "react-icons/gi";
 import { HiPaintBrush, HiClock, HiStar, HiSparkles, HiShieldCheck } from "react-icons/hi2";
-import { MdCalendarMonth, MdAccessTime, MdPerson } from "react-icons/md";
+import { MdAccessTime, MdPerson } from "react-icons/md";
 
 import ClassHeaderSlideshow from "@/components/site/ClassHeaderSlideshow";
 import ClassReviewsSection from "@/components/site/ClassReviewsSection";
@@ -24,7 +24,7 @@ import {
 import { findTrainerById } from "@/lib/db/trainers";
 import { ClassCategory } from "@/lib/db/types";
 import { formatAmountWithCurrency } from "@/lib/formatNumber";
-import { formatDurationClock } from "@/lib/formatDuration";
+import { formatDurationWords } from "@/lib/formatDuration";
 import { isLocale, type Locale } from "@/lib/locale";
 import { markdownToSafeHtml } from "@/lib/markdown";
 import { getCurrentUser } from "@/lib/session";
@@ -108,7 +108,7 @@ export default async function ClassDetailPage({
     bookingCardTitle: isArabic ? "الحجز" : "Booking",
     dateAndTime: isArabic ? "التاريخ والوقت" : "Date and time",
     trainerSection: isArabic ? "يقدّم الورشة" : "Led by",
-    secureSeatNow: isArabic ? "ثبّت حجزك الآن" : "Secure your seat now",
+    secureSeatNow: isArabic ? "احجز الآن" : "Book now",
     repeatThisWorkshop: isArabic ? "اطلب إعادة هذه الورشة" : "Request This Workshop Again",
     viewProfile: isArabic ? "عرض الملف الشخصي" : "View Profile",
     reviews: isArabic ? "التقييمات" : "Reviews",
@@ -273,7 +273,7 @@ export default async function ClassDetailPage({
                 {t.category}: {isCooking ? t.cooking : t.artsCrafts}
               </div>
 
-              <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight text-[color:var(--text)] sm:text-3xl lg:text-4xl">
+              <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-[color:var(--text)] sm:text-3xl lg:text-4xl">
                 {title}
               </h1>
 
@@ -284,7 +284,7 @@ export default async function ClassDetailPage({
                     {t.duration}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">
-                    {formatDurationClock(classData.durationMinutes)}
+                    {formatDurationWords(classData.durationMinutes, locale)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-3 sm:px-4">
@@ -334,7 +334,7 @@ export default async function ClassDetailPage({
                           className="rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2"
                         >
                           {topCardSessions.length > 1 ? (
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--text-muted)]">
+                            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[color:var(--text-muted)]">
                               {t.day} {index + 1}
                             </p>
                           ) : null}
@@ -392,7 +392,7 @@ export default async function ClassDetailPage({
                   href={`/${locale}/trainers/${person.id}`}
                   className="mt-5 flex items-center gap-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)] p-4 transition hover:shadow-md"
                 >
-                  <div className="relative h-16 w-16 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
+                  <div className="keep-round relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[color:var(--border)] bg-[color:var(--surface)]">
                     {person.profileImage ? (
                       <Image
                         src={person.profileImage}
@@ -417,58 +417,15 @@ export default async function ClassDetailPage({
             </article>
           ) : null}
 
-          <article className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm sm:p-7">
-            <h2 className="text-2xl font-semibold text-[color:var(--text)]">{isEnded ? t.workshopStatus : t.schedule}</h2>
-            {!isEnded && classData.startDateTime ? (
-              <div className="mt-5">
-                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)] p-4">
-                  <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--text)] sm:text-base">
-                    <MdCalendarMonth className={`h-4 w-4 ${isCooking ? "text-coral" : "text-purple"}`} />
-                    {formatDateRange(classData.startDateTime, classData.endDateTime)}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-[color:var(--text-muted)]">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--text)] sm:text-base">
-                      <MdAccessTime className="h-4 w-4" />
-                      {formatTime(classData.startDateTime)}
-                    </span>
-                  </div>
-                  {scheduleSessions.length > 0 ? (
-                    <div className="mt-4 space-y-2">
-                      {scheduleSessions.map((session, index) => (
-                        <div key={`${session.startDateTime}-${index}`} className="flex items-center justify-between rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm">
-                          <span className="font-medium text-[color:var(--text)]">{formatDate(session.startDateTime)}</span>
-                          <span className="text-[color:var(--text-muted)]">{formatTime(session.startDateTime)} - {formatTime(session.endDateTime)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  {registrationClosed ? (
-                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
-                      {t.registrationClosed}
-                    </div>
-                  ) : isFullyBooked ? (
-                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
-                      {t.fullyBooked}
-                    </div>
-                  ) : canBook ? (
-                    <Link
-                      href={`/${locale}/classes/${classData.slug}/book`}
-                      className="mt-3 inline-flex items-center justify-center rounded-lg bg-[color:var(--primary)] px-4 py-2 text-xs font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] sm:text-sm"
-                    >
-                      {t.bookNow}
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            ) : isEnded ? (
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
-                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">{t.workshopEnded}</p>
-                <p className="mt-2 text-sm leading-6 text-amber-800/90 dark:text-amber-100/80">{canRequestRepeat ? t.noActiveSchedule : t.noActiveScheduleGeneric}</p>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-[color:var(--text-muted)]">{t.noSchedule}</p>
-            )}
-          </article>
+          {/* An open class already shows its dates at the top of the page. */}
+          {isEnded || topCardSessions.length === 0 ? (
+            <article className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm sm:p-7">
+              <h2 className="text-2xl font-semibold text-[color:var(--text)]">{isEnded ? t.workshopStatus : t.schedule}</h2>
+              <p className="mt-4 text-base leading-7 text-[color:var(--text-muted)]">
+                {isEnded ? (canRequestRepeat ? t.noActiveSchedule : t.noActiveScheduleGeneric) : t.noSchedule}
+              </p>
+            </article>
+          ) : null}
 
           <ClassReviewsSection
             classId={classData.id}
@@ -520,7 +477,7 @@ export default async function ClassDetailPage({
             {canBook ? (
               <Link
                 href={`/${locale}/classes/${classData.slug}/book`}
-                className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)]"
+                className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--primary)] min-h-14 px-4 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)]"
               >
                 {t.secureSeatNow}
               </Link>
@@ -571,7 +528,7 @@ export default async function ClassDetailPage({
             </div>
             <Link
               href={`/${locale}/classes/${classData.slug}/book`}
-              className="ms-auto inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-[color:var(--primary)] px-4 text-sm font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] sm:flex-none sm:px-10"
+              className="ms-auto inline-flex min-h-14 flex-1 items-center justify-center rounded-xl bg-[color:var(--primary)] px-4 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] sm:flex-none sm:px-10"
             >
               {t.secureSeatNow}
             </Link>

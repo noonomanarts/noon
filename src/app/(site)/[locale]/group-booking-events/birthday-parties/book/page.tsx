@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { getFriendlyError } from '@/lib/friendlyErrors';
+import { useEffect, useState } from 'react';
 import { isLocale, type Locale } from '@/lib/locale';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { MdCake, MdGroup, MdEmail, MdPhone, MdPerson } from 'react-icons/md';
@@ -30,6 +31,12 @@ export default function BirthdayPartyBookingPage() {
     BIRTHDAY_PARTY_PRICE_TIERS[0];
   
   const [step, setStep] = useState(1);
+
+  // Each step starts at its top, not where the last button was.
+  useEffect(() => {
+    if (step > 1) window.scrollTo({ top: 0 });
+  }, [step]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bookingNumber, setBookingNumber] = useState<string | null>(null);
@@ -58,7 +65,7 @@ export default function BirthdayPartyBookingPage() {
     selectTime: locale === 'ar' ? 'الوقت' : 'Time',
     
     partyDetails: locale === 'ar' ? 'تفاصيل الحفلة' : 'Party Details',
-    chooseOption: locale === 'ar' ? 'اختاري الباقة' : 'Choose Your Option',
+    chooseOption: locale === 'ar' ? 'اختر الباقة' : 'Choose Your Option',
     participants: locale === 'ar' ? 'المشاركون' : 'Participants',
     workStyle: locale === 'ar' ? 'طريقة العمل' : 'Work Style',
     selectedOptionRequired: locale === 'ar' ? 'يرجى اختيار الباقة.' : 'Please select a package option.',
@@ -99,10 +106,9 @@ export default function BirthdayPartyBookingPage() {
     submitError: locale === 'ar' ? 'حدث خطأ أثناء إرسال الطلب. حاول مرة أخرى.' : 'Failed to submit booking. Please try again.',
     bookingNumber: locale === 'ar' ? 'رقم الحجز' : 'Booking Number',
     dateInPast: locale === 'ar' ? 'لا يمكن اختيار تاريخ في الماضي.' : 'Selected date cannot be in the past.',
-    badgeTitle: locale === 'ar' ? 'حجز حفلة عيد ميلاد' : 'Birthday Party Booking',
     intro:
       locale === 'ar'
-        ? 'اصنعي ذكريات لا تُنسى مع حفلة طبخ ممتعة للبنات بعمر 10+'
+        ? 'اصنع ذكريات لا تُنسى مع حفلة طبخ ممتعة للبنات بعمر 10+'
         : 'Create unforgettable memories with a fun cooking party for girls aged 10+',
     progressDate: locale === 'ar' ? 'التاريخ والوقت' : 'Date & Time',
     progressDetails: locale === 'ar' ? 'التفاصيل' : 'Details',
@@ -110,7 +116,7 @@ export default function BirthdayPartyBookingPage() {
     progressConfirm: locale === 'ar' ? 'التأكيد' : 'Confirm',
     step1Hint:
       locale === 'ar'
-        ? 'اختاري التاريخ والوقت وحجم المجموعة المناسب.'
+        ? 'اختر التاريخ والوقت وحجم المجموعة المناسب.'
         : 'Select your preferred date, time, and party size.',
     childAgePlaceholder: locale === 'ar' ? 'مثال: 12' : 'e.g., 12',
     guardianInfoHint:
@@ -239,7 +245,7 @@ export default function BirthdayPartyBookingPage() {
         window.dispatchEvent(new CustomEvent('cart:changed'));
         setStep(4);
       } else {
-        setError(typeof payload.error === 'string' ? payload.error : t.submitError);
+        setError(getFriendlyError(payload.error, locale));
       }
     } catch (error) {
       console.error(error);
@@ -254,10 +260,6 @@ export default function BirthdayPartyBookingPage() {
       <div className="mx-auto max-w-4xl px-4 py-12">
         {/* Header */}
         <div className="mb-12 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-coral to-coral-light px-6 py-2 text-white">
-            <GiPartyPopper className="text-2xl" />
-            <span className="font-semibold">{t.badgeTitle}</span>
-          </div>
           <h1 className="noon-text text-3xl font-bold md:text-4xl">
             {t.title}
           </h1>
@@ -273,7 +275,7 @@ export default function BirthdayPartyBookingPage() {
               <div
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-all ${
                   step > s
-                    ? 'bg-gradient-to-br from-coral to-coral-light text-white shadow-lg'
+                    ? 'bg-[color:var(--primary)] text-white shadow-lg'
                     : step === s
                     ? 'border-2 border-coral bg-coral/10 text-coral'
                     : 'border-2 border-[color:var(--border)] bg-[color:var(--surface)] text-gray-400'
@@ -299,7 +301,7 @@ export default function BirthdayPartyBookingPage() {
           ))}
         </div>
 
-        <div className="rounded-2xl border-2 border-coral/20 bg-[color:var(--surface)] p-8 shadow-xl">
+        <div className="rounded-2xl border-2 border-coral/20 bg-[color:var(--surface)] p-4 sm:p-8">
         <BookingFormError message={error} />
 
         {step === 1 && (
@@ -346,7 +348,7 @@ export default function BirthdayPartyBookingPage() {
                             numberOfParticipants: tier.maxParticipants,
                           }))
                         }
-                        className={`w-full rounded-2xl border-2 px-4 py-4 text-left transition ${
+                        className={`w-full rounded-2xl border-2 px-4 py-4 text-start transition ${
                           isSelected
                             ? 'border-purple bg-purple/5 shadow-sm'
                             : 'border-[color:var(--border)] bg-[color:var(--surface)] hover:border-purple/40'
@@ -361,7 +363,7 @@ export default function BirthdayPartyBookingPage() {
                               {t.workStyle}: {tier.workMode === 'INDIVIDUAL' ? t.individual : t.pairs}
                             </p>
                           </div>
-                          <p className="text-lg font-bold text-coral">{tier.totalPrice} OMR</p>
+                          <p className="shrink-0 whitespace-nowrap text-lg font-bold text-[color:var(--text)]">{tier.totalPrice} {locale === 'ar' ? 'ريال' : 'OMR'}</p>
                         </div>
                       </button>
                     );
@@ -503,7 +505,7 @@ export default function BirthdayPartyBookingPage() {
                       {t.workStyle}: {selectedTier.workMode === 'INDIVIDUAL' ? t.individual : t.pairs}
                     </p>
                     <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.childAge}: {formData.childAge}</p>
-                    <p className="mt-1 font-semibold text-coral">{t.fixedPrice}: {birthdayTotal !== null ? `${birthdayTotal} OMR` : '--'}</p>
+                    <p className="mt-1 font-semibold text-coral">{t.fixedPrice}: {birthdayTotal !== null ? `${birthdayTotal} ${locale === 'ar' ? 'ريال' : 'OMR'}` : '--'}</p>
                   </div>
                 </div>
 
@@ -550,7 +552,7 @@ export default function BirthdayPartyBookingPage() {
 
         {step === 4 && (
           <div className="py-12 text-center">
-            <div className="mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-coral to-coral-light shadow-lg">
+            <div className="mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-[color:var(--primary)] shadow-lg">
               <IoCheckmarkCircle className="text-6xl text-white" />
             </div>
             <h2 className="noon-text mb-4 text-3xl font-bold">{t.confirmationTitle}</h2>
@@ -565,7 +567,7 @@ export default function BirthdayPartyBookingPage() {
             <div className="mx-auto flex max-w-md flex-col gap-4">
               <button
                 onClick={() => router.push(`/${locale}/cart`)}
-                className="rounded-xl bg-gradient-to-r from-coral to-coral-light px-8 py-4 font-semibold text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl"
+                className="rounded-xl bg-[color:var(--primary)] px-8 py-4 font-semibold text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl"
               >
                 {t.backToHome}
               </button>
@@ -599,20 +601,16 @@ export default function BirthdayPartyBookingPage() {
                     setStep(step + 1);
                   }
                 }}
-                disabled={
-                  loading ||
-                  (step === 1 && (!formData.selectedDate || !formData.selectedTime)) ||
-                  (step === 2 && (!formData.fullName || !formData.email || !formData.phoneNumber))
-                }
-                className="whitespace-nowrap rounded-xl bg-gradient-to-r from-coral to-coral-light px-6 py-3 font-semibold sm:px-8 text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
+                disabled={loading}
+                className="whitespace-nowrap rounded-xl bg-[color:var(--primary)] min-h-14 px-6 py-3 text-lg font-bold sm:px-8 text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
               >
                 {t.next}
               </button>
             ) : (
               <button
                 onClick={handleSubmit}
-                disabled={loading || !formData.fullName || !formData.email || !formData.phoneNumber}
-                className="whitespace-nowrap rounded-xl bg-gradient-to-r from-purple to-purple-dark px-6 py-3 font-semibold sm:px-8 text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
+                disabled={loading}
+                className="whitespace-nowrap rounded-xl bg-[color:var(--primary)] min-h-14 px-6 py-3 text-lg font-bold sm:px-8 text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">

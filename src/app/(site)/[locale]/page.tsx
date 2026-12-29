@@ -22,7 +22,7 @@ import {
 import { formatAmountWithCurrency } from "@/lib/formatNumber";
 import RegistrationCountdown from "@/components/site/RegistrationCountdown";
 import { resolveRegistrationCloseAt } from "@/lib/classRegistration";
-import { FiArrowRight, FiCalendar, FiPenTool, FiScissors, FiUser } from "react-icons/fi";
+import { FiArrowRight, FiCalendar, FiGift, FiPenTool, FiScissors, FiShoppingBag, FiUser } from "react-icons/fi";
 import { GiChefToque, GiCookingPot, GiKnifeFork, GiPalette } from "react-icons/gi";
 
 type UpcomingCard = {
@@ -133,7 +133,7 @@ async function resolveUpcomingItems(
 ): Promise<UpcomingCard[]> {
   try {
     const classes = await findManyClasses({ status: "PUBLISHED", limit: 48 });
-    const noTrainerLabel = locale === "ar" ? "المدرب غير محدد" : "Trainer TBD";
+    const noTrainerLabel = locale === "ar" ? "سيُعلن عن المدرب قريباً" : "Trainer TBD";
     const localeCode = locale === "ar" ? "ar-OM-u-nu-latn" : "en-OM";
     const now = new Date();
 
@@ -146,7 +146,8 @@ async function resolveUpcomingItems(
       if (dt <= now) continue;
 
       const datetimeText = `${dt.toLocaleDateString(localeCode, {
-        month: "short",
+        weekday: "long",
+        month: "long",
         day: "numeric",
         timeZone: DISPLAY_TIMEZONE,
       })} · ${dt.toLocaleTimeString(localeCode, {
@@ -159,7 +160,7 @@ async function resolveUpcomingItems(
         id: classItem.id,
         title: locale === "ar" && classItem.titleAr ? classItem.titleAr : classItem.title,
         datetimeText,
-        priceText: formatAmountWithCurrency(classItem.price, classItem.currency),
+        priceText: formatAmountWithCurrency(classItem.price, classItem.currency, { locale }),
         trainerName: classItem.trainer?.fullName?.trim() || noTrainerLabel,
         imageSrc: classItem.image || "/og-image.png",
         slug: String(classItem.slug),
@@ -447,7 +448,7 @@ export default async function HomePage({
   return (
     <div className="home-sharp relative overflow-x-clip pb-8">
       {showHero && (
-        <section className="relative isolate min-h-[calc(100dvh-4rem)] overflow-hidden border-b border-black/20">
+        <section className="relative isolate min-h-[46dvh] sm:min-h-[calc(100dvh-10rem)] overflow-hidden border-b border-black/20">
           {heroBackgroundIsVideo ? (
             <video
               className="absolute inset-0 h-full w-full object-cover"
@@ -469,7 +470,7 @@ export default async function HomePage({
             />
           )}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,8,7,0.25)_0%,rgba(9,8,7,0.45)_45%,rgba(9,8,7,0.68)_100%)]" />
-          <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-6xl items-center justify-center px-4 py-16 text-center sm:py-20">
+          <div className="relative z-10 mx-auto flex min-h-[46dvh] sm:min-h-[calc(100dvh-10rem)] w-full max-w-6xl items-center justify-center px-4 py-10 text-center sm:py-20">
             <div className="w-full max-w-5xl">
               <h1
                 className="text-3xl font-black leading-[1.15] text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-7xl"
@@ -484,7 +485,7 @@ export default async function HomePage({
               <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mx-auto sm:mt-10 sm:max-w-4xl sm:gap-4">
                 <Link
                   href={heroUi.cookingHref}
-                  className="inline-flex min-h-14 w-full items-center justify-center px-4 py-4 text-sm font-extrabold shadow-[0_14px_32px_-16px_rgba(0,0,0,0.85)] transition active:scale-95 hover:brightness-95 sm:px-6 sm:text-base"
+                  className="inline-flex min-h-16 w-full items-center justify-center px-3 py-4 text-lg font-extrabold leading-tight shadow-[0_14px_32px_-16px_rgba(0,0,0,0.85)] transition active:scale-95 hover:brightness-95 sm:px-6 sm:text-xl"
                   style={{
                     backgroundColor: heroUi.cookingColor,
                     color: getAccessibleTextColor(heroUi.cookingColor),
@@ -494,7 +495,7 @@ export default async function HomePage({
                 </Link>
                 <Link
                   href={heroUi.artsHref}
-                  className="inline-flex min-h-14 w-full items-center justify-center px-4 py-4 text-sm font-extrabold shadow-[0_14px_32px_-16px_rgba(0,0,0,0.85)] transition active:scale-95 hover:brightness-95 sm:px-6 sm:text-base"
+                  className="inline-flex min-h-16 w-full items-center justify-center px-3 py-4 text-lg font-extrabold leading-tight shadow-[0_14px_32px_-16px_rgba(0,0,0,0.85)] transition active:scale-95 hover:brightness-95 sm:px-6 sm:text-xl"
                   style={{
                     backgroundColor: heroUi.artsColor,
                     color: getAccessibleTextColor(heroUi.artsColor),
@@ -508,14 +509,32 @@ export default async function HomePage({
         </section>
       )}
 
+      <nav aria-label={isArabic ? "أقسام الموقع" : "Main sections"} className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-2.5 px-3 pt-4 lg:grid-cols-4 sm:gap-4 sm:px-4 sm:pt-6">
+        {[
+          { href: `/${locale}/classes/cooking`, label: isArabic ? "ورش الطبخ" : "Cooking classes", Icon: GiCookingPot },
+          { href: `/${locale}/classes/arts-crafts`, label: isArabic ? "ورش الفنون" : "Arts & crafts", Icon: GiPalette },
+          { href: `/${locale}/shop`, label: isArabic ? "المتجر" : "Shop", Icon: FiShoppingBag },
+          { href: `/${locale}/group-booking-events`, label: isArabic ? "الحفلات والفعاليات" : "Parties & events", Icon: FiGift },
+        ].map(({ href, label, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-20 flex-col items-center justify-center gap-2 border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 text-center text-base font-bold leading-tight text-[color:var(--text)] transition hover:bg-[color:var(--muted)] sm:text-lg"
+          >
+            <Icon className="size-7 text-[color:var(--primary)]" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       {showUpcoming && (
         <Section
           isArabic={isArabic}
           title={upcomingTitle}
-          sectionClassName="bg-gradient-to-l from-zinc-100 via-zinc-200/55 to-zinc-100 dark:from-zinc-800/70 dark:via-zinc-700/45 dark:to-zinc-800/70"
+          
         >
         {upcomingItems.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {upcomingItems.map((c) => (
               <article
                 key={c.id}
@@ -527,35 +546,35 @@ export default async function HomePage({
                   className="relative block w-full overflow-hidden"
                   style={{ aspectRatio: "4 / 3" }}
                 >
-                  <Image src={c.imageSrc} alt={c.title} fill sizes="(max-width:640px) 50vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />
+                  <Image src={c.imageSrc} alt={c.title} fill sizes="(max-width:640px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />
                   {c.isFullyBooked ? (
-                    <span className={`absolute top-2 inline-flex items-center bg-black/75 px-2 py-1 text-[10px] font-semibold text-white sm:top-3 sm:text-xs ${isArabic ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}>
+                    <span className={`absolute top-2 inline-flex items-center bg-black/75 px-3 py-1.5 text-sm font-semibold text-white sm:top-3 ${isArabic ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}>
                       {isArabic ? "اكتمل الحجز" : "Fully Booked"}
                     </span>
                   ) : null}
                 </Link>
-                <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-4">
-                  <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-[color:var(--text)] sm:text-lg">
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <h3 className="line-clamp-2 text-xl font-bold leading-snug text-[color:var(--text)] ">
                     {c.title}
                   </h3>
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--text)] sm:text-sm">
-                    <FiCalendar className="size-3 shrink-0 text-teal-600 sm:size-4" />
+                  <p className="flex items-center gap-2 text-base font-semibold text-[color:var(--text)]">
+                    <FiCalendar className="size-5 shrink-0 text-[color:var(--primary)]" />
                     {c.datetimeText}
                   </p>
-                  <p className="flex items-center gap-1.5 truncate text-[11px] text-[color:var(--text-muted)] sm:text-sm">
-                    <FiUser className="size-3 shrink-0 text-[color:var(--text-subtle)] sm:size-4" />
+                  <p className="flex items-center gap-2 truncate text-base text-[color:var(--text-muted)]">
+                    <FiUser className="size-5 shrink-0 text-[color:var(--text-subtle)]" />
                     <span className="truncate">{c.trainerName}</span>
                   </p>
                   {!c.isFullyBooked && c.registrationClosesAt ? (
                     <RegistrationCountdown locale={locale} closesAt={c.registrationClosesAt} visibleWithinMs={Number.MAX_SAFE_INTEGER} />
                   ) : null}
                   <div className="mt-auto pt-1.5">
-                    <p className="mb-2 text-sm font-black leading-none text-[color:var(--text)] sm:text-xl">
+                    <p className="mb-3 text-2xl font-black leading-none text-[color:var(--text)]">
                       {c.priceText}
                     </p>
                     <Link
                       href={c.isFullyBooked ? `/${locale}/classes/${c.slug}` : `/${locale}/classes/${c.slug}/book`}
-                      className={`flex min-h-10 w-full items-center justify-center gap-1.5 px-2 py-2 text-xs font-extrabold transition active:scale-95 sm:min-h-11 sm:py-2.5 sm:text-sm ${
+                      className={`flex min-h-13 w-full items-center justify-center gap-2 px-3 py-3 text-lg font-extrabold transition active:scale-95 ${
                         c.isFullyBooked
                           ? "border border-[color:var(--border)] bg-[color:var(--muted)] text-[color:var(--text-muted)] hover:bg-[color:var(--surface)]"
                           : "hover:brightness-95"
@@ -568,7 +587,7 @@ export default async function HomePage({
                           <span className="hidden sm:inline">{isArabic ? " · عرض التفاصيل" : " · View details"}</span>
                         </>
                       ) : upcomingBookNowLabel}
-                      <FiArrowRight className="size-3 rtl:rotate-180" aria-hidden="true" />
+                      <FiArrowRight className="size-5 rtl:rotate-180" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
@@ -576,14 +595,14 @@ export default async function HomePage({
             ))}
           </div>
         ) : (
-          <div className="rounded-none border border-[color:var(--border)] bg-[color:var(--surface)] p-8 text-center text-sm font-medium text-[color:var(--text-muted)] sm:p-10">
+          <div className="rounded-none border border-[color:var(--border)] bg-[color:var(--surface)] p-8 text-center text-lg font-medium text-[color:var(--text-muted)] sm:p-10">
             {isArabic ? "لا توجد فصول متاحة حالياً." : "No classes are available right now."}
           </div>
         )}
 
         {showNumbers && (
           <div className="mt-6 border-t border-[color:var(--border)] pt-6 sm:mt-10 sm:pt-8">
-            <div className="grid grid-cols-4 gap-2 sm:gap-6">
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
               {numbersItems.map((item, index) => {
                 const match = String(item.value).match(/(\d+)/);
                 const numericValue = match ? Number(match[1]) : 0;
@@ -592,7 +611,7 @@ export default async function HomePage({
                 return (
                   <div key={`home-number-${index}`} className="text-center">
                     <div
-                      className="text-2xl font-bold leading-none text-[color:var(--text)] sm:text-5xl"
+                      className="text-3xl font-bold leading-none text-[color:var(--text)] sm:text-5xl"
                       style={{
                         fontFamily: isArabic
                           ? "var(--font-hero-ar), var(--font-arabic), sans-serif"
@@ -601,7 +620,7 @@ export default async function HomePage({
                     >
                       <AnimatedCounter value={numericValue} suffix={suffix} />
                     </div>
-                    <div className="mt-1.5 text-[11px] font-medium leading-tight text-[color:var(--text-muted)] sm:mt-3 sm:text-base">
+                    <div className="mt-1.5 text-sm font-medium leading-tight text-[color:var(--text-muted)] sm:mt-3 sm:text-base">
                       {item.label}
                     </div>
                   </div>
@@ -653,7 +672,7 @@ export default async function HomePage({
                     <h3 className="text-base font-bold sm:text-xl" style={{ color: whyNoonCardTitleColor }}>
                       {item.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-6 text-zinc-600 sm:mt-2 sm:text-base sm:leading-7">{item.description}</p>
+                    <p className="mt-1.5 text-base leading-7 text-zinc-600 sm:mt-2 sm:text-base sm:leading-7">{item.description}</p>
                   </div>
                 </div>
               ))}

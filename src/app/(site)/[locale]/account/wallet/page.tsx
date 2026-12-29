@@ -9,15 +9,27 @@ export default async function AccountWalletPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ returnUrl?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale: rawLocale } = await params;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : 'en';
-  const { returnUrl } = await searchParams;
+  const query = await searchParams;
+  // Rendered as a link, so accept only pages of this site.
+  const requestedReturnUrl = typeof query.returnUrl === 'string' ? query.returnUrl : '';
+  const returnUrl =
+    requestedReturnUrl.startsWith(`/${locale}/`) && !/[\\]|\/\/|:/.test(requestedReturnUrl)
+      ? requestedReturnUrl
+      : undefined;
+  const requestedAmount = typeof query.amount === 'string' ? Number(query.amount) : NaN;
+  const suggestedAmount =
+    Number.isFinite(requestedAmount) && requestedAmount > 0 ? Number(requestedAmount.toFixed(3)) : undefined;
 
   const user = await getCurrentUser();
   if (!user) {
-    redirect(`/${locale}/login`);
+    const backTo = returnUrl
+      ? `/${locale}/account/wallet?returnUrl=${encodeURIComponent(returnUrl)}${suggestedAmount ? `&amount=${suggestedAmount}` : ''}`
+      : `/${locale}/account/wallet`;
+    redirect(`/${locale}/login?next=${encodeURIComponent(backTo)}`);
   }
 
   let wallet = await getWalletByUserId(user.id);
@@ -36,5 +48,14 @@ export default async function AccountWalletPage({
 
   const transactions = wallet.id ? await getWalletTransactions(wallet.id) : [];
 
-  return <WalletSection wallet={wallet} transactions={transactions} locale={locale} returnUrl={returnUrl} />;
+  return (
+    <WalletSection
+      wallet={wallet}
+      transactions={transactions}
+      locale={locale}
+      returnUrl={returnUrl}
+      suggestedAmount={suggestedAmount}
+      topupJustFinished={typeof query.topup === 'string'}
+    />
+  );
 }

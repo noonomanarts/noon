@@ -1,5 +1,6 @@
 'use client';
 
+import { adminLabel } from '@/lib/adminLabels';
 import { AnimatedTabs } from '@/components/ui/AnimatedTabs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@/lib/locale';
@@ -341,8 +342,8 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
   const [info, setInfo] = useState<string | null>(null);
 
   const formatMoney = useCallback(
-    (value: number, currency = settings.defaultCurrency || 'OMR') => formatAmountWithCurrency(value, currency),
-    [settings.defaultCurrency]
+    (value: number, currency = settings.defaultCurrency || 'OMR') => formatAmountWithCurrency(value, currency, { locale }),
+    [settings.defaultCurrency, locale]
   );
 
   const formatDateTime = useCallback(
@@ -852,15 +853,15 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
   const reportSummary = report?.summary ?? emptySummary;
   const isIncomeEntry = entryForm.type === 'INCOME';
   const entryPanelThemeClass = isIncomeEntry
-    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/40 dark:bg-emerald-950/20'
-    : 'border-rose-200 bg-rose-50/70 dark:border-rose-900/40 dark:bg-rose-950/20';
+    ? 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900';
   const entryTabAreaThemeClass = isIncomeEntry
     ? 'border-emerald-200 bg-emerald-100/60 dark:border-emerald-900/40 dark:bg-emerald-950/30'
     : 'border-rose-200 bg-rose-100/60 dark:border-rose-900/40 dark:bg-rose-950/30';
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
+      <section>
         <h1 className="text-xl font-bold text-zinc-900 dark:text-white sm:text-2xl">{t.title}</h1>
 
         <AnimatedTabs
@@ -1005,7 +1006,7 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
                   />
                 </label>
 
-                <label className="text-sm text-zinc-700 dark:text-zinc-200">
+                <label className="text-sm text-zinc-700 dark:text-zinc-200 md:col-span-2 xl:col-span-1">
                   <span className="mb-1 block">{t.occurredAt}</span>
                   <QuarterHourDateTimeInput
                     value={entryForm.occurredAt}
@@ -1023,9 +1024,9 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
                   >
                     <option value="">—</option>
                     <option value="INVENTORY_VALUE">{t.inventoryValue}</option>
-                    <option value="CASH">Cash</option>
-                    <option value="CARD">Card</option>
-                    <option value="BANK_TRANSFER">Bank transfer</option>
+                    <option value="CASH">{adminLabel('CASH', locale)}</option>
+                    <option value="CARD">{adminLabel('CARD', locale)}</option>
+                    <option value="BANK_TRANSFER">{adminLabel('BANK_TRANSFER', locale)}</option>
                   </select>
                 </label>
 
@@ -1195,7 +1196,7 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-white">
-                          <div>{entry.title}</div>
+                          <div className="min-w-[11rem]">{entry.title}</div>
                           {entry.notes && <div className="mt-1 line-clamp-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">{entry.notes}</div>}
                         </td>
                         <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
@@ -1205,9 +1206,9 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
                           )}
                         </td>
                         <td className={`whitespace-nowrap px-4 py-3 text-sm font-semibold ${entry.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                          {entry.type === 'INCOME' ? '+' : '-'}{formatMoney(entry.amount, entry.currency)}
+                          <bdi>{entry.type === 'INCOME' ? '\u200E+' : '\u200E-'}{formatMoney(entry.amount, entry.currency)}</bdi>
                         </td>
-                        <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{entry.paymentMethod ?? '—'}</td>
+                        <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{adminLabel(entry.paymentMethod, locale)}</td>
                         <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">{entry.updatedByUserName ?? entry.createdByUserName ?? '—'}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
@@ -1405,7 +1406,7 @@ export default function AdminFinancePageClient({ locale }: { locale: Locale }) {
                           <td className="px-3 py-2 text-sm text-zinc-900 dark:text-white">{entry.title}</td>
                           <td className="px-3 py-2 text-sm text-zinc-700 dark:text-zinc-300">{entry.reasonName ?? entry.category ?? t.uncategorized}</td>
                           <td className={`px-3 py-2 text-sm font-semibold ${entry.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                            {entry.type === 'INCOME' ? '+' : '-'}{formatMoney(entry.amount, entry.currency)}
+                            <bdi>{entry.type === 'INCOME' ? '\u200E+' : '\u200E-'}{formatMoney(entry.amount, entry.currency)}</bdi>
                           </td>
                         </tr>
                       ))}

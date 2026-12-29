@@ -659,19 +659,6 @@ export default function ShopCategoriesPageClient({ locale }: { locale: Locale })
                 </div>
               </div>
             )}
-            <div className="flex items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center rounded-lg border border-zinc-300 px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800">
-                {text.uploadImage}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => void handleImageInputChange(event)}
-                  disabled={uploadingImage || processingImage}
-                />
-              </label>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{text.supportedFormats}</span>
-            </div>
             {editor.image && (
               <div>
                 <p className="mb-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">{text.imagePreview}</p>
@@ -683,15 +670,18 @@ export default function ShopCategoriesPageClient({ locale }: { locale: Locale })
                 </div>
               </div>
             )}
-            <input
-              type="number"
-              value={editor.sortOrder}
-              onChange={(event) =>
-                setEditor((prev) => ({ ...prev, sortOrder: Number.parseInt(event.target.value || '0', 10) || 0 }))
-              }
-              placeholder={text.sortOrder}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
-            />
+            <label className="block space-y-1">
+              <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">{text.sortOrder}</span>
+              <input
+                type="number"
+                value={editor.sortOrder}
+                onChange={(event) =>
+                  setEditor((prev) => ({ ...prev, sortOrder: Number.parseInt(event.target.value || '0', 10) || 0 }))
+                }
+                placeholder={text.sortOrder}
+                className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[color:var(--noon-teal)] focus:outline-none focus:ring-2 focus:ring-[color:var(--noon-teal)]/20 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+              />
+            </label>
 
             <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
               <input
