@@ -1,5 +1,6 @@
 "use client";
 
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { useState } from "react";
 import { FiCheckCircle, FiRefreshCw } from "react-icons/fi";
 import type { Locale } from "@/lib/locale";
@@ -60,7 +61,7 @@ export default function RequestRepeatButton({
       setRequested(true);
       setCount(typeof payload.requestsCount === "number" ? payload.requestsCount : count + 1);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : t.requestFailed);
+      setError(getFriendlyError(requestError, locale));
     } finally {
       setSubmitting(false);
     }

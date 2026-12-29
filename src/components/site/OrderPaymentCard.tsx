@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNoonDateTime } from '@/lib/dateTime';
 import type { Locale } from '@/lib/locale';
 import { formatAmountWithCurrency } from '@/lib/formatNumber';
+import { getFriendlyError } from '@/lib/friendlyErrors';
+import { PayAlert, PayMethodChoice, SecurePaymentNote, primaryButtonClass } from '@/components/site/PaymentUi';
 import { getPaymentMethodLabel } from '@/lib/paymentMethod';
 import { confirmAmwalPayment, getAmwalCheckoutErrorPayload, startAmwalCheckout } from '@/lib/amwalClient';
 
@@ -46,9 +47,8 @@ type OrderPaymentCardProps = {
 
 const PAYABLE_EVENT_STATUSES = new Set(['CLIENT_CONFIRMED', 'PENDING_PAYMENT']);
 
-function formatAmount(value: number | null, currency: string) {
-  if (!Number.isFinite(value ?? NaN)) return `- ${currency}`;
-  return formatAmountWithCurrency(Number(value), currency);
+function formatAmount(value: number | null, currency: string, locale: Locale) {
+  return formatAmountWithCurrency(Number.isFinite(value ?? NaN) ? value : null, currency, { locale });
 }
 
 function formatDateTime(locale: Locale, value: string | Date | null | undefined) {
@@ -123,39 +123,26 @@ export function OrderPaymentCard({
   const hasEnoughBalance = walletBalance >= (normalizedTotalAmount ?? 0);
 
   const t = {
-    title: isArabic ? 'حالة الدفع' : 'Payment Status',
-    total: isArabic ? 'الإجمالي المطلوب' : 'Amount Due',
-    method: isArabic ? 'طريقة الدفع' : 'Payment Method',
-    paymentMethod: isArabic ? 'طريقة الدفع' : 'Payment Method',
-    walletBalance: isArabic ? 'رصيد المحفظة' : 'Wallet Balance',
-    topupHint: isArabic ? 'يمكنك شحن المحفظة من صفحة الحساب فقط.' : 'You can top up your wallet from your account only.',
-    topupAction: isArabic ? 'شحن المحفظة من الحساب' : 'Top up in account',
-    payAction: isArabic ? 'إتمام الدفع' : 'Complete Payment',
-    payNow: isArabic ? 'الدفع الآن' : 'Pay now',
-    payNowHint: isArabic ? 'الدفع الكامل عبر بوابة الدفع.' : 'Pay the full amount through the payment gateway.',
-    walletPay: isArabic ? 'استخدام رصيد المحفظة' : 'Use wallet credit',
-    walletPayHint: isArabic ? 'متاح فقط إذا كان الرصيد يغطي كامل المبلغ.' : 'Available only when the balance covers the full amount.',
-    processing: isArabic ? 'جاري المعالجة...' : 'Processing...',
-    insufficient: isArabic ? 'رصيد المحفظة غير كافٍ.' : 'Wallet balance is not enough.',
+    title: isArabic ? 'الدفع' : 'Payment',
+    total: isArabic ? 'المبلغ' : 'Amount',
+    method: isArabic ? 'طريقة الدفع' : 'Paid by',
+    processing: isArabic ? 'لحظة من فضلك...' : 'One moment...',
     paid: isArabic ? 'مدفوع' : 'Paid',
-    pending: isArabic ? 'بانتظار الدفع' : 'Pending Payment',
-    refunded: isArabic ? 'مسترجع' : 'Refunded',
-    failed: isArabic ? 'فشل الدفع' : 'Payment Failed',
-    wallet: isArabic ? 'المحفظة' : 'Wallet',
-    notSet: isArabic ? 'غير محدد' : 'Not set',
+    pending: isArabic ? 'لم يُدفع بعد' : 'Not paid yet',
+    refunded: isArabic ? 'تم إرجاع المبلغ' : 'Refunded',
+    failed: isArabic ? 'لم يتم الدفع' : 'Payment failed',
     waitingAmount: isArabic
-      ? 'سيتم تفعيل الدفع بعد أن يحدد الأدمن السعر النهائي لهذا الحجز.'
-      : 'Payment will open after the admin sets the final price for this booking.',
+      ? 'سنحدد السعر النهائي، ثم يمكنك الدفع من هنا.'
+      : 'We will set the final price. Then you can pay here.',
     waitingApproval: isArabic
-      ? 'بانتظار موافقة الإدارة.'
-      : 'Waiting for admin approval.',
-    paidHint: isArabic ? 'تم استلام الدفعة بنجاح.' : 'This order has been paid successfully.',
-    paidAt: isArabic ? 'تاريخ الدفع' : 'Paid At',
-    readyToPay: isArabic ? 'الحجز جاهز للدفع.' : 'This booking is ready for payment.',
+      ? 'فريقنا يراجع طلبك. يمكنك الدفع بعد الموافقة.'
+      : 'Our team is checking your request. You can pay once it is approved.',
+    paidHint: isArabic ? 'استلمنا المبلغ. شكراً لك.' : 'We received your payment. Thank you.',
+    paidAt: isArabic ? 'تاريخ الدفع' : 'Paid on',
+    readyToPay: isArabic ? 'حجزك جاهز. ادفع الآن لتأكيده.' : 'Your booking is ready. Pay now to confirm it.',
     cancelled: isArabic ? 'تم إلغاء هذا الطلب.' : 'This order has been cancelled.',
-    retry: isArabic ? 'أعيدي المحاولة بعد شحن الرصيد.' : 'Try again after adding credit.',
-    paymentSuccess: isArabic ? 'تم الدفع بنجاح.' : 'Payment completed successfully.',
-    walletMissing: isArabic ? 'المحفظة غير متاحة حالياً.' : 'Wallet is not available yet.',
+    retry: isArabic ? 'لم يتم الدفع. يمكنك المحاولة مرة أخرى.' : 'The payment did not go through. You can try again.',
+    paymentSuccess: isArabic ? 'تم الدفع بنجاح.' : 'Payment complete.',
   };
 
   const paymentStatusLabel =
@@ -184,13 +171,13 @@ export function OrderPaymentCard({
       }
 
       setWallet(payload as WalletPayload);
-    } catch (loadError) {
+    } catch {
+      // Paying by card does not need the wallet, so just leave that choice out.
       setWallet(null);
-      setError(loadError instanceof Error ? loadError.message : t.walletMissing);
     } finally {
       setLoadingWallet(false);
     }
-  }, [canPayEventOrder, t.walletMissing]);
+  }, [canPayEventOrder]);
 
   useEffect(() => {
     if (canPayEventOrder) {
@@ -292,7 +279,7 @@ export function OrderPaymentCard({
       setMessage(t.paymentSuccess);
       router.refresh();
     } catch (paymentError) {
-      setError(paymentError instanceof Error ? paymentError.message : 'Failed to process payment');
+      setError(getFriendlyError(paymentError, locale));
     } finally {
       setProcessing(false);
     }
@@ -311,125 +298,55 @@ export function OrderPaymentCard({
     helperText = t.readyToPay;
   }
 
+  const canUseWallet = wallet !== null && walletBalance > 0 && hasEnoughBalance;
+  const amountLabel = formatAmount(normalizedTotalAmount, currency, locale);
+  const paidAtLabel = formatDateTime(locale, currentPaidAt);
+
   return (
-    <section className="rounded-2xl border border-[color:var(--border)] p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-[color:var(--text)]">{t.title}</p>
-          <p className="mt-2 text-sm text-[color:var(--text-muted)]">{helperText}</p>
-        </div>
-        <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusBadgeClasses(currentPaymentStatus)}`}>
+    <section className="border border-[color:var(--border)] p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-[color:var(--text)]">{t.title}</h2>
+        <span className={`inline-flex shrink-0 px-3 py-1.5 text-base font-semibold ${getStatusBadgeClasses(currentPaymentStatus)}`}>
           {paymentStatusLabel}
         </span>
       </div>
+      <p className="mt-2 text-base leading-7 text-[color:var(--text-muted)]">{helperText}</p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl bg-[color:var(--muted)] p-4 text-sm">
-          <p className="text-[color:var(--text-subtle)]">{t.total}</p>
-          <p className="mt-1 font-semibold text-[color:var(--text)]">{formatAmount(normalizedTotalAmount, currency)}</p>
-        </div>
-        <div className="rounded-2xl bg-[color:var(--muted)] p-4 text-sm">
-          <p className="text-[color:var(--text-subtle)]">{t.method}</p>
-          <p className="mt-1 font-semibold text-[color:var(--text)]">{paymentMethodLabel}</p>
-        </div>
-        <div className="rounded-2xl bg-[color:var(--muted)] p-4 text-sm">
-          <p className="text-[color:var(--text-subtle)]">{t.paidAt}</p>
-          <p className="mt-1 font-semibold text-[color:var(--text)]">{formatDateTime(locale, currentPaidAt) || t.notSet}</p>
-        </div>
-      </div>
+      <dl className="mt-4 space-y-3 text-base text-[color:var(--text)]">
+        {hasAmount ? (
+          <div className="flex items-baseline justify-between gap-4">
+            <dt>{t.total}</dt>
+            <dd className="text-2xl font-bold">{amountLabel}</dd>
+          </div>
+        ) : null}
+        {currentPaymentStatus === 'PAID' && currentPaymentMethod ? (
+          <div className="flex justify-between gap-4"><dt>{t.method}</dt><dd className="font-semibold">{paymentMethodLabel}</dd></div>
+        ) : null}
+        {paidAtLabel ? (
+          <div className="flex justify-between gap-4"><dt>{t.paidAt}</dt><dd className="font-semibold">{paidAtLabel}</dd></div>
+        ) : null}
+      </dl>
 
-      {message ? (
-        <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {message}
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      ) : null}
+      {message ? <div className="mt-4"><PayAlert tone="success">{message}</PayAlert></div> : null}
+      {error ? <div className="mt-4"><PayAlert tone="error">{error}</PayAlert></div> : null}
 
       {canPayEventOrder ? (
-        <div className="mt-4 space-y-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)]/50 p-4">
-          <div>
-            <p className="text-sm font-medium text-[color:var(--text)]">{t.paymentMethod}</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm transition ${
-                  selectedPaymentMethod === 'ONLINE'
-                    ? 'border-[color:var(--primary)]'
-                    : 'border-[color:var(--border)]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`eventPaymentMethod-${orderId}`}
-                  checked={selectedPaymentMethod === 'ONLINE'}
-                  onChange={() => setSelectedPaymentMethod('ONLINE')}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="block font-semibold text-[color:var(--text)]">{t.payNow}</span>
-                  <span className="mt-1 block text-xs text-[color:var(--text-muted)]">{t.payNowHint}</span>
-                </span>
-              </label>
-              <label
-                className={`flex items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm transition ${
-                  hasEnoughBalance ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-                } ${
-                  selectedPaymentMethod === 'WALLET'
-                    ? 'border-[color:var(--primary)]'
-                    : 'border-[color:var(--border)]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`eventPaymentMethod-${orderId}`}
-                  checked={selectedPaymentMethod === 'WALLET'}
-                  onChange={() => {
-                    if (hasEnoughBalance) setSelectedPaymentMethod('WALLET');
-                  }}
-                  disabled={!hasEnoughBalance}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="block font-semibold text-[color:var(--text)]">{t.walletPay}</span>
-                  <span className="mt-1 block text-xs text-[color:var(--text-muted)]">{t.walletPayHint}</span>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-[color:var(--text)]">{t.walletBalance}</p>
-              <p className="mt-1 text-lg font-semibold text-[color:var(--text)]">
-                {loadingWallet ? '...' : formatAmount(wallet?.balance ?? 0, wallet?.currency ?? currency)}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handlePay}
-              disabled={processing || loadingWallet || (selectedPaymentMethod === 'WALLET' && (!wallet || !hasEnoughBalance))}
-              className="rounded-full bg-[color:var(--primary)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {processing ? t.processing : t.payAction}
-            </button>
-          </div>
-
-          {!loadingWallet && !hasEnoughBalance ? (
-            <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm font-medium text-amber-900">{t.insufficient}</p>
-              <p className="text-sm text-amber-800">{t.topupHint}</p>
-              <Link
-                href={`/${locale}/account/wallet`}
-                className="inline-flex rounded-full border border-amber-300 px-5 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
-              >
-                {t.topupAction}
-              </Link>
+        <div className="mt-5">
+          {/* The choice only appears when there really is one. */}
+          {canUseWallet ? (
+            <div className="mb-4">
+              <PayMethodChoice
+                locale={locale}
+                value={selectedPaymentMethod}
+                balance={formatAmount(walletBalance, currency, locale)}
+                onChange={setSelectedPaymentMethod}
+              />
             </div>
           ) : null}
+          <button type="button" onClick={() => void handlePay()} disabled={processing || loadingWallet} className={primaryButtonClass}>
+            {processing ? t.processing : isArabic ? `ادفع ${amountLabel}` : `Pay ${amountLabel}`}
+          </button>
+          <SecurePaymentNote locale={locale} />
         </div>
       ) : null}
     </section>

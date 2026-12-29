@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FiCheckCircle, FiCrosshair } from 'react-icons/fi';
 import type { Map as MapLibreMap, Marker as MapLibreMarker, StyleSpecification } from 'maplibre-gl';
 
 type DeliveryLocation = {
@@ -12,6 +13,7 @@ type MuscatLocationPickerProps = {
   locale: 'en' | 'ar';
   value: DeliveryLocation | null;
   onChange: (location: DeliveryLocation) => void;
+  invalid?: boolean;
 };
 
 type MuscatBounds = {
@@ -58,7 +60,19 @@ function clampToMuscat(location: DeliveryLocation): DeliveryLocation {
   return { lat, lng };
 }
 
-export function MuscatLocationPicker({ locale, value, onChange }: MuscatLocationPickerProps) {
+function isInsideMuscat(location: DeliveryLocation): boolean {
+  return (
+    location.lng >= MUSCAT_BOUNDS.west &&
+    location.lng <= MUSCAT_BOUNDS.east &&
+    location.lat >= MUSCAT_BOUNDS.south &&
+    location.lat <= MUSCAT_BOUNDS.north
+  );
+}
+
+export function MuscatLocationPicker({ locale, value, onChange, invalid = false }: MuscatLocationPickerProps) {
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+  const valueRef = useRef(value);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<MapLibreMarker | null>(null);
@@ -66,18 +80,18 @@ export function MuscatLocationPicker({ locale, value, onChange }: MuscatLocation
   const onChangeRef = useRef(onChange);
 
   onChangeRef.current = onChange;
+  valueRef.current = value;
 
   const mapTexts = useMemo(() => {
     const isArabic = locale === 'ar';
     return {
-      title: isArabic ? 'موقع التوصيل على الخريطة' : 'Delivery Location on Map',
-      hint: isArabic
-        ? 'اختَر نقطة التوصيل بدقة داخل مسقط عبر النقر على الخريطة، ثم يمكنك سحب العلامة.'
-        : 'Pick the exact delivery point inside Muscat by clicking the map, then drag the marker if needed.',
-      selected: isArabic ? 'النقطة المحددة' : 'Selected point',
-      waiting: isArabic ? 'لم يتم تحديد النقطة بعد' : 'No location selected yet',
-      lat: isArabic ? 'خط العرض' : 'Lat',
-      lng: isArabic ? 'خط الطول' : 'Lng',
+      title: isArabic ? 'مكان التوصيل' : 'Delivery place',
+      hint: isArabic ? 'اضغط الزر، أو اضغط على مكان بيتك في الخريطة.' : 'Press the button, or tap your home on the map.',
+      useMine: isArabic ? 'استخدم موقعي الحالي' : 'Use my current location',
+      locating: isArabic ? 'جاري تحديد موقعك...' : 'Finding your location...',
+      selected: isArabic ? 'تم تحديد المكان' : 'Place selected',
+      outside: isArabic ? 'موقعك الحالي خارج مسقط. اضغط على مكان التوصيل في الخريطة.' : 'You are outside Muscat now. Tap the delivery place on the map.',
+      failed: isArabic ? 'لم نتمكن من معرفة موقعك. اضغط على بيتك في الخريطة.' : 'We could not find your location. Tap your home on the map.',
     };
   }, [locale]);
 
@@ -146,9 +160,15 @@ export function MuscatLocationPicker({ locale, value, onChange }: MuscatLocation
       };
 
       map.on('click', (event) => {
+        setLocateError(null);
         ensureMarker({ lat: event.lngLat.lat, lng: event.lngLat.lng });
       });
 
+      // A place chosen before the map finished loading (restored draft or GPS).
+      if (valueRef.current) {
+        ensureMarker(valueRef.current);
+        map.jumpTo({ center: [valueRef.current.lng, valueRef.current.lat], zoom: 14 });
+      }
     };
 
     void setupMap();
@@ -204,24 +224,58 @@ export function MuscatLocationPicker({ locale, value, onChange }: MuscatLocation
     }
   }, [value]);
 
+  const locateMe = () => {
+    setLocateError(null);
+    if (!navigator.geolocation) {
+      setLocateError(mapTexts.failed);
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+        if (!isInsideMuscat(next)) {
+          setLocateError(mapTexts.outside);
+          return;
+        }
+        onChangeRef.current(next);
+        mapRef.current?.easeTo({ center: [next.lng, next.lat], zoom: 15 });
+      },
+      () => {
+        setLocating(false);
+        setLocateError(mapTexts.failed);
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
+
   return (
-    <div className="space-y-3 sm:col-span-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[color:var(--text)]">{mapTexts.title}</span>
-        <span className="text-xs text-[color:var(--text-subtle)]">{mapTexts.hint}</span>
+    <div className="space-y-3">
+      <div>
+        <p className="text-base font-semibold text-[color:var(--text)]">{mapTexts.title}</p>
+        <p className="mt-1 text-base text-[color:var(--text-muted)]">{mapTexts.hint}</p>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)]">
-        <div ref={mapContainerRef} className="h-72 w-full" />
+      <button
+        type="button"
+        onClick={locateMe}
+        disabled={locating}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 border border-[color:var(--primary)] bg-[color:var(--surface)] px-4 text-base font-bold text-[color:var(--primary)] transition hover:bg-[color:var(--muted)] disabled:opacity-60"
+      >
+        <FiCrosshair className="size-5" aria-hidden="true" />
+        {locating ? mapTexts.locating : mapTexts.useMine}
+      </button>
+      {locateError ? <p role="alert" className="text-base font-medium text-rose-700 dark:text-rose-300">{locateError}</p> : null}
+      <div className={`overflow-hidden border bg-[color:var(--muted)] ${invalid ? 'border-rose-700' : 'border-[color:var(--input-border)]'}`}>
+        <div ref={mapContainerRef} className="h-64 w-full sm:h-72" />
       </div>
-      <div className="rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-2 text-xs text-[color:var(--text-muted)]">
-        {value ? (
-          <span>
-            {mapTexts.selected}: {mapTexts.lat} {value.lat.toFixed(6)}, {mapTexts.lng} {value.lng.toFixed(6)}
-          </span>
-        ) : (
-          <span>{mapTexts.waiting}</span>
-        )}
-      </div>
+      {value ? (
+        <p role="status" className="flex items-center gap-2 text-base font-semibold text-emerald-700 dark:text-emerald-300">
+          <FiCheckCircle className="size-5 shrink-0" aria-hidden="true" />
+          {mapTexts.selected}
+        </p>
+      ) : null}
     </div>
   );
 }

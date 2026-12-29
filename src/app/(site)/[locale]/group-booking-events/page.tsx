@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { isLocale, type Locale } from "@/lib/locale";
-import { IoTrophy, IoCalendar } from "react-icons/io5";
+import { FiArrowRight } from "react-icons/fi";
+import { IoTrophy } from "react-icons/io5";
 import { GiChefToque, GiPartyPopper } from "react-icons/gi";
 
 export default async function GroupBookingEventsPage({
@@ -19,69 +20,54 @@ export default async function GroupBookingEventsPage({
       href: `/${locale}/group-booking-events/cooking-competition`,
       title: isArabic ? "مسابقة الطبخ" : "Cooking Competition",
       description: isArabic
-        ? "تجربة تفاعلية للمجموعات: طبخ، تنافس، وفوز."
-        : "A fun group challenge: cook, compete, and celebrate.",
+        ? "فرق تطبخ وتتنافس على الفوز."
+        : "Teams cook and compete to win.",
       Icon: IoTrophy,
-      gradient: "from-orange-500 to-red-500",
     },
     {
       href: `/${locale}/group-booking-events/private-classes`,
-      title: isArabic ? "الدروس الخاصة" : "Private Classes",
+      title: isArabic ? "ورش خاصة" : "Private Classes",
       description: isArabic
-        ? "جلسات مخصصة للطبخ أو الفنون حسب احتياج مجموعتك."
-        : "Tailored cooking or arts sessions for your group.",
+        ? "ورشة طبخ أو فنون لمجموعتك فقط."
+        : "A cooking or arts class just for your group.",
       Icon: GiChefToque,
-      gradient: "from-teal-500 to-cyan-500",
     },
     {
       href: `/${locale}/group-booking-events/birthday-parties`,
       title: isArabic ? "حفلات أعياد الميلاد" : "Birthday Parties",
       description: isArabic
-        ? "حفلات بطابع طهي ممتع للأطفال وتجربة لا تُنسى."
-        : "Cooking-themed birthday celebrations for unforgettable memories.",
+        ? "حفلة طبخ ممتعة للبنات."
+        : "A fun cooking party for girls.",
       Icon: GiPartyPopper,
-      gradient: "from-purple-500 to-pink-500",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-zinc-900">
-      <div className="mx-auto w-full max-w-7xl px-4 py-12">
-        <div className="mb-12 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-[color:var(--muted)] dark:text-[color:var(--text)]">
-            <IoCalendar className="h-5 w-5" />
-            {isArabic ? "حجوزات وفعاليات المجموعات" : "Group Bookings & Events"}
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight text-[color:var(--text)] dark:text-white sm:text-5xl">
-            {isArabic ? "الفعاليات الجماعية" : "Group Events"}
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-[color:var(--text-muted)] dark:text-zinc-400">
-            {isArabic
-              ? "اختر نوع الفعالية المناسبة لمجموعتك وابدأ طلب الحجز بخطوات واضحة."
-              : "Choose the event experience that fits your group and submit your booking request in a few steps."}
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
+      <div className="mb-8 text-center">
+        <h1 className="text-3xl font-bold text-[color:var(--text)] sm:text-4xl">
+          {isArabic ? "الحفلات والفعاليات" : "Parties & events"}
+        </h1>
+        <p className="mt-3 text-lg text-[color:var(--text-muted)]">
+          {isArabic ? "ماذا تريد أن تحجز لمجموعتك؟" : "What would you like to book for your group?"}
+        </p>
+      </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {cards.map((card) => (
-            <Link
-              key={card.href}
-              href={card.href}
-              className="group overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-            >
-              <div className={`bg-gradient-to-r ${card.gradient} p-6`}>
-                <card.Icon className="h-12 w-12 text-white" />
-              </div>
-              <div className="space-y-3 p-6">
-                <h2 className="text-xl font-bold text-[color:var(--text)] dark:text-white">{card.title}</h2>
-                <p className="text-sm text-[color:var(--text-muted)] dark:text-zinc-400">{card.description}</p>
-                <p className="text-sm font-semibold text-[color:var(--text)] dark:text-zinc-100">
-                  {isArabic ? "عرض التفاصيل" : "View details"} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {cards.map((card) => (
+          <Link
+            key={card.href}
+            href={card.href}
+            className="flex items-center gap-4 border border-[color:var(--border)] bg-[color:var(--surface)] p-5 transition hover:bg-[color:var(--muted)] lg:flex-col lg:p-8 lg:text-center"
+          >
+            <card.Icon className="size-12 shrink-0 text-[color:var(--primary)]" aria-hidden="true" />
+            <span className="flex-1">
+              <span className="block text-xl font-bold text-[color:var(--text)]">{card.title}</span>
+              <span className="mt-1 block text-base leading-7 text-[color:var(--text-muted)]">{card.description}</span>
+            </span>
+            <FiArrowRight className="size-6 shrink-0 text-[color:var(--text-muted)] rtl:rotate-180 lg:hidden" aria-hidden="true" />
+          </Link>
+        ))}
       </div>
     </div>
   );

@@ -7,6 +7,23 @@ export function formatDurationClock(minutes: number | null | undefined): string 
   return `${hours}:${String(remainderMinutes).padStart(2, '0')}`;
 }
 
+/** "3 hours", "ساعتان و 30 دقيقة": for public pages, where "2:30" reads like a time of day. */
+export function formatDurationWords(minutes: number | null | undefined, locale: 'ar' | 'en'): string {
+  const total = typeof minutes === 'number' && Number.isFinite(minutes) ? Math.max(0, Math.round(minutes)) : 0;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (locale === 'en') {
+    const parts = [
+      hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : '',
+      rest > 0 || hours === 0 ? `${rest} minutes` : '',
+    ];
+    return parts.filter(Boolean).join(' ');
+  }
+  const hourText = hours === 1 ? 'ساعة' : hours === 2 ? 'ساعتان' : hours <= 10 ? `${hours} ساعات` : `${hours} ساعة`;
+  const parts = [hours > 0 ? hourText : '', rest > 0 || hours === 0 ? `${rest} دقيقة` : ''];
+  return parts.filter(Boolean).join(' و ');
+}
+
 export function splitDurationMinutes(totalMinutes: number | null | undefined): {
   hours: string;
   minutes: string;

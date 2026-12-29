@@ -64,7 +64,7 @@ export default function CookingCompetitionPriceCalculator({
   const t = {
     title: isArabic ? 'حاسبة السعر' : 'Price Calculator',
     subtitle: isArabic
-      ? 'أدخلي عدد المشاركين لاختيار السعر تلقائياً، ثم تابعي للحجز.'
+      ? 'أدخل عدد المشاركين لاختيار السعر تلقائياً، ثم تابعي للحجز.'
       : 'Enter participants to auto-calculate the tier price, then continue to booking.',
     choosePackage: isArabic ? 'اختيار الباقة' : 'Choose package',
     standard: isArabic ? 'قياسية' : 'Standard',

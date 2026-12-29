@@ -6,7 +6,7 @@ import { HiPaintBrush, HiSparkles } from "react-icons/hi2";
 import { findManyClasses } from "@/lib/db/classes";
 import { ClassCategory } from "@/lib/db/types";
 import { formatAmountWithCurrency } from "@/lib/formatNumber";
-import { formatDurationClock } from "@/lib/formatDuration";
+import { formatDurationWords } from "@/lib/formatDuration";
 import { isLocale, type Locale } from "@/lib/locale";
 
 const DISPLAY_TIMEZONE = "Asia/Muscat";
@@ -155,7 +155,7 @@ export default async function SummerCampPage({
                       </div>
                     )}
                     <div className="absolute right-2 top-2 rounded-full bg-[color:var(--surface)]/95 px-2 py-1 text-[11px] font-semibold text-[color:var(--text)] shadow-sm backdrop-blur sm:right-4 sm:top-4 sm:px-3 sm:text-xs">
-                      {formatAmountWithCurrency(cls.price, cls.currency)}
+                      {formatAmountWithCurrency(cls.price, cls.currency, { locale })}
                     </div>
                   </div>
 
@@ -174,7 +174,7 @@ export default async function SummerCampPage({
                       {cls.durationMinutes ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--muted)] px-2.5 py-1">
                           <FiClock className="size-3.5" />
-                          {t.duration}: {formatDurationClock(cls.durationMinutes)}
+                          {t.duration}: {formatDurationWords(cls.durationMinutes, locale)}
                         </span>
                       ) : null}
                     </div>

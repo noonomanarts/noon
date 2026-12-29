@@ -5,6 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import PasswordInput from '@/components/site/PasswordInput';
 import CountryCodeSelect from '@/components/site/CountryCodeSelect';
 import type { Gender } from '@/lib/db/types';
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { isEnglishPassword } from '@/lib/passwordPolicy';
 
 type Locale = 'en' | 'ar';
@@ -22,12 +23,12 @@ type RegisterForm = {
 
 type Purpose = 'login' | 'register';
 
-const fld = "w-full border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-[color:var(--text)] placeholder-zinc-400 transition focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800/60 dark:placeholder-zinc-500 dark:focus:border-zinc-500 dark:focus:bg-zinc-800";
-const lbl = "block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1";
+const fld = "min-h-13 w-full border border-[color:var(--input-border)] bg-[color:var(--surface)] px-3 py-3 text-lg text-[color:var(--text)]";
+const lbl = "mb-2 block text-base font-semibold text-[color:var(--text)]";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div role="group" aria-label={label}>
       <p className={lbl}>{label}</p>
       {children}
     </div>
@@ -86,10 +87,10 @@ export default function WhatsAppAuthCard({
             ? 'أكمل بياناتك ثم استلم رمز التحقق على واتساب لإتمام إنشاء الحساب.'
             : 'Complete your details and receive a WhatsApp verification code to finish registration.',
       phone: isArabic ? 'رقم الهاتف' : 'Phone Number',
-      code: isArabic ? 'رمز التحقق' : 'Verification Code',
-      requestCode: isArabic ? 'إرسال رمز التحقق' : 'Send Verification Code',
-      resendCode: isArabic ? 'إعادة إرسال الكود' : 'Resend Code',
-      verifyAndContinue: isArabic ? 'تحقق ومتابعة' : 'Verify & Continue',
+      code: isArabic ? 'الرمز الذي وصلك على واتساب' : 'The code you got on WhatsApp',
+      requestCode: isArabic ? 'أرسل لي الرمز' : 'Send me the code',
+      resendCode: isArabic ? 'لم يصلني الرمز، أرسله مرة أخرى' : 'I did not get it, send again',
+      verifyAndContinue: isArabic ? 'متابعة' : 'Continue',
       sending: isArabic ? 'جارٍ الإرسال...' : 'Sending...',
       verifying: isArabic ? 'جارٍ التحقق...' : 'Verifying...',
       codeSent: isArabic
@@ -99,13 +100,10 @@ export default function WhatsAppAuthCard({
       email: isArabic ? 'البريد الإلكتروني' : 'Email address',
       dateOfBirth: isArabic ? 'تاريخ الميلاد' : 'Date of Birth',
       gender: isArabic ? 'الجنس' : 'Gender',
-      preferredLanguage: isArabic ? 'اللغة المفضلة' : 'Preferred Language',
       password: isArabic ? 'كلمة المرور' : 'Password',
       confirmPassword: isArabic ? 'تأكيد كلمة المرور' : 'Confirm Password',
       male: isArabic ? 'ذكر' : 'Male',
       female: isArabic ? 'أنثى' : 'Female',
-      english: isArabic ? 'الإنجليزية' : 'English',
-      arabic: isArabic ? 'العربية' : 'Arabic',
       needPhone: isArabic ? 'يرجى إدخال رقم الهاتف.' : 'Please enter a phone number.',
       needCode: isArabic ? 'يرجى إدخال رمز التحقق.' : 'Please enter verification code.',
       needCodeFirst: isArabic ? 'اطلب رمز التحقق أولاً.' : 'Please request a verification code first.',
@@ -206,7 +204,7 @@ export default function WhatsAppAuthCard({
       setVerificationId(payload.verificationId);
       setInfo(t.codeSent);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Failed to send verification code.');
+      setError(getFriendlyError(requestError, locale));
     } finally {
       setRequesting(false);
     }
@@ -272,30 +270,30 @@ export default function WhatsAppAuthCard({
 
       window.location.href = destination;
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Verification failed.');
+      setError(getFriendlyError(requestError, locale));
     } finally {
       setVerifying(false);
     }
   };
 
   return (
-    <section className="p-5 dark:bg-zinc-900/40">
-      <h3 className="text-base font-semibold text-[color:var(--text)] dark:text-zinc-100">{t.title}</h3>
-      <p className="mt-1 text-sm text-[color:var(--text-muted)] dark:text-zinc-400">{t.subtitle}</p>
+    <section className="p-4 sm:p-6">
+      <h3 className="text-xl font-bold text-[color:var(--text)]">{t.title}</h3>
+      <p className="mt-1 text-base leading-7 text-[color:var(--text-muted)]">{t.subtitle}</p>
 
       {error ? (
-        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
+        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-base font-medium text-rose-800 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
           {error}
         </div>
       ) : null}
 
       {info ? (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300">
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-base font-medium text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300">
           {info}
         </div>
       ) : null}
 
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 space-y-5">
         {purpose === 'register' ? (
           <>
             {/* Full name */}
@@ -346,18 +344,6 @@ export default function WhatsAppAuthCard({
               </select>
             </Field>
 
-            {/* Preferred Language */}
-            <Field label={t.preferredLanguage}>
-              <select
-                value={registerForm.preferredLanguage}
-                onChange={(e) => setRegisterForm((p) => ({ ...p, preferredLanguage: e.target.value as 'en' | 'ar' }))}
-                className={fld}
-              >
-                <option value="en">{t.english}</option>
-                <option value="ar">{t.arabic}</option>
-              </select>
-            </Field>
-
             {/* Password */}
             <Field label={t.password}>
               <PasswordInput
@@ -384,15 +370,15 @@ export default function WhatsAppAuthCard({
               />
             </Field>
 
-            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">{t.passRuleHint}</p>
+            <p className="text-base text-[color:var(--text-muted)]">{t.passRuleHint}</p>
 
             {/* Terms */}
-            <label className="flex items-start gap-2.5 text-sm text-zinc-600 dark:text-zinc-300">
+            <label className="flex items-start gap-3 text-base text-[color:var(--text)]">
               <input
                 type="checkbox"
                 checked={registerForm.acceptedTerms}
                 onChange={(e) => setRegisterForm((p) => ({ ...p, acceptedTerms: e.target.checked }))}
-                className="mt-0.5 h-4 w-4 flex-shrink-0 border-zinc-300 dark:border-zinc-600"
+                className="mt-0.5 shrink-0"
               />
               <span>
                 {t.acceptTermsPrefix}{' '}
@@ -414,24 +400,18 @@ export default function WhatsAppAuthCard({
           />
         </Field>
 
-        {/* Send code + code input */}
-        <button
-          type="button"
-          onClick={() => void requestCode()}
-          disabled={requesting}
-          className="w-full bg-[color:var(--noon-teal)] py-2.5 text-sm font-semibold text-white transition hover:bg-[color:var(--noon-teal-strong)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {requesting ? t.sending : verificationId ? t.resendCode : t.requestCode}
-        </button>
-
+        {/* The code box only appears once there is a code to type. */}
+        {verificationId ? (
+          <>
         <Field label={t.code}>
           <input
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            placeholder={t.code}
             lang="en"
             dir="ltr"
-            className={fld}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            className={`${fld} text-center text-2xl tracking-[0.3em]`}
           />
         </Field>
 
@@ -439,9 +419,20 @@ export default function WhatsAppAuthCard({
           type="button"
           onClick={() => void verifyCode()}
           disabled={verifying}
-          className="w-full bg-zinc-900 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+          className="min-h-14 w-full bg-[color:var(--primary)] px-4 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {verifying ? t.verifying : t.verifyAndContinue}
+        </button>
+          </>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => void requestCode()}
+          disabled={requesting}
+          className={verificationId ? 'min-h-13 w-full border border-[color:var(--border)] px-4 py-3 text-base font-semibold text-[color:var(--text)] disabled:opacity-60' : 'min-h-14 w-full bg-[color:var(--primary)] px-4 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60'}
+        >
+          {requesting ? t.sending : verificationId ? t.resendCode : t.requestCode}
         </button>
       </div>
     </section>

@@ -1,7 +1,8 @@
 'use client';
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { formatBookingDate, formatBookingTime } from '@/lib/forms/bookingSummaryFormat';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isLocale, type Locale } from '@/lib/locale';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import BookingFormError from '@/components/site/BookingFormError';
@@ -30,6 +31,12 @@ export default function PrivateClassBookingPage() {
       : 8;
   
   const [step, setStep] = useState(1);
+
+  // Each step starts at its top, not where the last button was.
+  useEffect(() => {
+    if (step > 1) window.scrollTo({ top: 0 });
+  }, [step]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bookingNumber, setBookingNumber] = useState<string | null>(null);
@@ -208,7 +215,7 @@ export default function PrivateClassBookingPage() {
         window.dispatchEvent(new CustomEvent('cart:changed'));
         setStep(4);
       } else {
-        setError(typeof payload.error === 'string' ? payload.error : t.submitError);
+        setError(getFriendlyError(payload.error, locale));
       }
     } catch (error) {
       console.error(error);
@@ -401,7 +408,7 @@ export default function PrivateClassBookingPage() {
                 <div><strong>{t.summaryDate}:</strong> {formatBookingDate(locale, formData.selectedDate)}</div>
                 <div><strong>{t.summaryTime}:</strong> {formatBookingTime(locale, formData.selectedTime)}</div>
                 <div><strong>{t.summaryParticipants}:</strong> {formData.numberOfParticipants}</div>
-                <div><strong>{t.estimatedPrice}:</strong> {privateTotal !== null ? `${privateTotal} OMR` : '--'}</div>
+                <div><strong>{t.estimatedPrice}:</strong> {privateTotal !== null ? `${privateTotal} ${locale === 'ar' ? 'ريال' : 'OMR'}` : '--'}</div>
                 {classType === 'arts-crafts' && participantsCount > 12 ? (
                   <div><strong>{locale === 'ar' ? 'ملاحظة' : 'Note'}:</strong> {t.externalVenueHint}</div>
                 ) : null}
@@ -447,7 +454,7 @@ export default function PrivateClassBookingPage() {
                 setStep(step - 1);
               }}
               disabled={step === 1 || loading}
-              className="rounded-xl border border-[color:var(--border)] px-6 py-2 font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:opacity-50 disabled:hover:bg-transparent"
+              className="rounded-xl border border-[color:var(--border)] min-h-14 px-8 py-3 text-lg font-bold text-[color:var(--text)] transition hover:bg-[color:var(--muted)] disabled:opacity-50 disabled:hover:bg-transparent"
             >
               {t.back}
             </button>
@@ -459,19 +466,16 @@ export default function PrivateClassBookingPage() {
                     setStep(step + 1);
                   }
                 }}
-                disabled={
-                  loading ||
-                  (step === 1 && (!formData.selectedDate || !formData.selectedTime))
-                }
-                className="rounded-xl bg-[color:var(--primary)] px-6 py-2 font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:opacity-50"
+                disabled={loading}
+                className="rounded-xl bg-[color:var(--primary)] min-h-14 px-8 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:opacity-50"
               >
                 {t.next}
               </button>
             ) : (
               <button
                 onClick={handleSubmit}
-                disabled={loading || !formData.fullName || !formData.email || !formData.phoneNumber}
-                className="rounded-xl bg-teal px-6 py-2 font-semibold text-white transition hover:bg-teal-light disabled:opacity-50"
+                disabled={loading}
+                className="rounded-xl bg-[color:var(--primary)] min-h-14 px-8 py-3 text-lg font-bold text-white transition hover:bg-[color:var(--primary-hover)] disabled:opacity-50"
               >
                 {loading ? t.loading : t.submit}
               </button>

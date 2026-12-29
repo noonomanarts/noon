@@ -1,5 +1,6 @@
 'use client';
 
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -111,7 +112,7 @@ export default function EventBookingCompletionClient({ locale, token }: { locale
       : 'Payment terms: you can pay online or by bank transfer. The booking remains under review until payment is validated.',
     acceptAgreement: isAr ? 'أوافق على الاتفاقية والشروط وسياسة الإلغاء وشروط الدفع.' : 'I agree to the agreement, terms, cancellation policy, and payment terms.',
     signature: isAr ? 'التوقيع الرقمي' : 'Digital Signature',
-    signaturePlaceholder: isAr ? 'اكتبي الاسم الكامل كتوقيع' : 'Type your full name as your signature',
+    signaturePlaceholder: isAr ? 'اكتب الاسم الكامل كتوقيع' : 'Type your full name as your signature',
     paymentMethod: isAr ? 'طريقة الدفع' : 'Payment Method',
     onlinePayment: isAr ? 'دفع إلكتروني' : 'Online Payment',
     bankTransfer: isAr ? 'تحويل بنكي' : 'Bank Transfer',
@@ -150,11 +151,11 @@ export default function EventBookingCompletionClient({ locale, token }: { locale
         setSuccessMessage(t.bankPending);
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t.loadError);
+      setError(getFriendlyError(loadError, locale));
     } finally {
       setLoading(false);
     }
-  }, [t.loadError, token, t.bankPending]);
+  }, [locale, t.loadError, token, t.bankPending]);
 
   useEffect(() => {
     void loadData();
@@ -262,7 +263,7 @@ export default function EventBookingCompletionClient({ locale, token }: { locale
       await loadData();
       setSuccessMessage(t.bankPending);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : t.loadError);
+      setError(getFriendlyError(submitError, locale));
     } finally {
       setSubmitting(false);
     }

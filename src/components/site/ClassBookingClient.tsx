@@ -4,6 +4,19 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Locale } from '@/lib/locale';
 import { formatAmountWithCurrency } from '@/lib/formatNumber';
+import { getFriendlyError } from '@/lib/friendlyErrors';
+import { FiCalendar, FiCheck, FiUser, FiUserPlus, FiUsers } from 'react-icons/fi';
+import {
+  MobilePayBar,
+  OptionalSection,
+  PayAlert,
+  PayPage,
+  QuantityStepper,
+  SecurePaymentNote,
+  payCardClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/components/site/PaymentUi';
 import { useAppFeedback } from '@/components/ui/AppFeedbackProvider';
 import type { Gender } from '@/lib/db/types';
 import { confirmAmwalPayment, getAmwalCheckoutErrorPayload, startAmwalCheckout } from '@/lib/amwalClient';
@@ -69,11 +82,11 @@ type BookingSubmitPayload = {
   };
 };
 
-function emptyParticipant(): ParticipantWithPartner {
+function emptyParticipant(language: Locale): ParticipantWithPartner {
   return {
     fullName: '',
     dateOfBirth: '',
-    preferredLanguage: 'en',
+    preferredLanguage: language,
     gender: '',
     partner: null,
   };
@@ -89,11 +102,11 @@ function buildSelfParticipant(user: CurrentUserLite): ParticipantWithPartner {
   };
 }
 
-function emptyPartner(): Participant {
+function emptyPartner(language: Locale): Participant {
   return {
     fullName: '',
     dateOfBirth: '',
-    preferredLanguage: 'en',
+    preferredLanguage: language,
     gender: '',
   };
 }
@@ -114,6 +127,85 @@ function calculateAgeFromDateString(dateOfBirth: string, today: Date): number {
     age -= 1;
   }
   return age;
+}
+
+function ParticipantFields({
+  locale,
+  value,
+  onChange,
+  showErrors,
+  hideName = false,
+  hideDateOfBirth = false,
+}: {
+  locale: Locale;
+  value: Participant | null;
+  onChange: (key: keyof Participant, value: string) => void;
+  showErrors: boolean;
+  hideName?: boolean;
+  hideDateOfBirth?: boolean;
+}) {
+  const isArabic = locale === 'ar';
+  const genderOptions: Array<{ value: Gender; label: string }> = [
+    { value: 'FEMALE', label: isArabic ? 'أنثى' : 'Female' },
+    { value: 'MALE', label: isArabic ? 'ذكر' : 'Male' },
+  ];
+  const labelClass = 'mb-2 block text-base font-semibold text-[color:var(--text)]';
+
+  return (
+    <div className="space-y-5">
+      {!hideName ? (
+        <label className="block">
+          <span className={labelClass}>{isArabic ? 'الاسم الكامل' : 'Full name'}</span>
+          <input
+            value={value?.fullName ?? ''}
+            onChange={(event) => onChange('fullName', event.target.value)}
+            autoComplete="off"
+            aria-invalid={(showErrors && !value?.fullName.trim()) || undefined}
+            className="w-full"
+          />
+        </label>
+      ) : null}
+      {!hideDateOfBirth ? (
+        <label className="block">
+          <span className={labelClass}>{isArabic ? 'تاريخ الميلاد' : 'Date of birth'}</span>
+          <input
+            type="date"
+            value={value?.dateOfBirth ?? ''}
+            onChange={(event) => onChange('dateOfBirth', event.target.value)}
+            max={new Date().toISOString().split('T')[0]}
+            aria-invalid={(showErrors && !value?.dateOfBirth) || undefined}
+            className="w-full"
+          />
+        </label>
+      ) : null}
+      <fieldset>
+        <legend className={labelClass}>{isArabic ? 'الجنس' : 'Gender'}</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {genderOptions.map((option) => {
+            const selected = value?.gender === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onChange('gender', option.value)}
+                className={`inline-flex min-h-12 items-center justify-center gap-2 border text-base font-semibold transition ${
+                  selected
+                    ? 'border-[color:var(--primary)] bg-[color:var(--primary)] text-[color:var(--primary-foreground)]'
+                    : showErrors && !value?.gender
+                      ? 'border-rose-700 bg-[color:var(--surface)] text-[color:var(--text)]'
+                      : 'border-[color:var(--input-border)] bg-[color:var(--surface)] text-[color:var(--text)] hover:bg-[color:var(--muted)]'
+                }`}
+              >
+                {selected ? <FiCheck className="size-5" aria-hidden="true" /> : null}
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    </div>
+  );
 }
 
 export default function ClassBookingClient({
@@ -157,9 +249,10 @@ export default function ClassBookingClient({
   const [selfParticipant, setSelfParticipant] = useState<ParticipantWithPartner>(() => buildSelfParticipant(currentUser));
   const [bookingFor, setBookingFor] = useState<RegistrationType>(isSummerCamp ? 'other' : 'self');
   const [otherCount, setOtherCount] = useState(1);
-  const [otherParticipants, setOtherParticipants] = useState<ParticipantWithPartner[]>([emptyParticipant()]);
+  const [otherParticipants, setOtherParticipants] = useState<ParticipantWithPartner[]>([emptyParticipant(locale)]);
   const [specialRequests, setSpecialRequests] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -282,39 +375,24 @@ export default function ClassBookingClient({
   );
 
   const t = {
-    title: isArabic ? 'إتمام حجز الورشة' : 'Complete Class Booking',
-    subtitle: isArabic
-      ? 'اختَر عدد المقاعد وأكمِل البيانات الأساسية فقط.'
-      : 'Choose seats and complete only the essential details.',
-    classDate: isArabic ? 'موعد الورشة' : 'Class Date',
-    seats: isArabic ? 'عدد المقاعد' : 'Seats',
-    attendeeOne: isArabic ? 'بياناتك' : 'Your seat',
-    attendeeExtra: isArabic ? 'مشارك إضافي' : 'Additional attendee',
-    simpleHint: isArabic ? 'اختاري طريقة الدفع ثم أكدي الحجز.' : 'Choose a payment method, then confirm your booking.',
-    bookingFor: isArabic ? 'نوع التسجيل' : 'Registration Type',
+    title: isArabic ? 'احجز مقعدك' : 'Book your seat',
+    bookingFor: isArabic ? 'من سيحضر؟' : 'Who is coming?',
     audience: isArabic ? 'الفئة المناسبة' : 'Audience',
     audienceMixed: isArabic ? 'مشترك' : 'Mixed',
     audienceWomen: isArabic ? 'للنساء فقط' : 'Women only',
     audienceMen: isArabic ? 'للرجال فقط' : 'Men only',
-    self: isArabic ? 'أنا من سيحضر هذه الورشة' : 'I am attending this class',
-    other: isArabic ? 'أسجل نيابة عن شخص آخر' : 'I am registering on behalf of someone else',
-    both: isArabic ? 'أنا أحضر وأسجل أيضاً نيابة عن شخص آخر' : 'I am attending this class and registering on behalf of someone else',
-    momKidOther: isArabic ? 'أسجل أطفالي' : "I'm registering my kids",
-    participantsCount: isArabic ? 'عدد المشاركين الإضافيين' : 'Number of Participants',
-    participantsCountMomKid: isArabic ? 'عدد المشاركين' : 'Number of Participants',
-    participants: isArabic ? 'بيانات المشاركين' : 'Participants Details',
+    self: isArabic ? 'أنا' : 'Me',
+    other: isArabic ? 'شخص آخر' : 'Someone else',
+    both: isArabic ? 'أنا وآخرون' : 'Me and others',
+    momKidOther: isArabic ? 'أطفالي' : 'My kids',
+    participantsCount: isArabic ? 'كم شخصاً آخر؟' : 'How many other people?',
+    participantsCountMomKid: isArabic ? 'كم طفلاً؟' : 'How many children?',
     participant: isArabic ? 'مشارك' : 'Participant',
-    partnerDetails: isArabic ? 'بيانات الشريك المجاني' : 'Free Partner Details',
-    fullName: isArabic ? 'الاسم الكامل' : 'Full Name',
-    dateOfBirth: isArabic ? 'تاريخ الميلاد' : 'Date of Birth',
-    gender: isArabic ? 'الجنس' : 'Gender',
-    preferredLanguage: isArabic ? 'اللغة المفضلة' : 'Preferred Language',
-    specialRequests: isArabic ? 'ملاحظات / طلبات خاصة' : 'Special Requests / Notes',
-    agree: isArabic ? 'أوافق على الشروط والأحكام' : 'I agree to the terms and conditions',
-    total: isArabic ? 'الإجمالي' : 'Total',
+    partnerDetails: isArabic ? 'المرافق (مجاناً)' : 'Partner (free)',
+    specialRequests: isArabic ? 'ملاحظة (اختياري)' : 'Add a note (optional)',
+    total: isArabic ? 'المجموع' : 'Total',
     subtotal: isArabic ? 'الإجمالي قبل الخصم' : 'Subtotal',
-    promoCode: isArabic ? 'كود الخصم' : 'Promo Code',
-    promoPlaceholder: isArabic ? 'مثال: NOON20' : 'Example: NOON20',
+    promoCode: isArabic ? 'لديك كود خصم؟' : 'Have a promo code?',
     applyPromo: isArabic ? 'تطبيق' : 'Apply',
     removePromo: isArabic ? 'إزالة' : 'Remove',
     promoApplied: isArabic ? 'تم تطبيق الكود' : 'Promo applied',
@@ -324,31 +402,23 @@ export default function ClassBookingClient({
     summerCampFuturePromo: isArabic
       ? 'حجز طفل واحد يحصل على كود خصم 10% للاستخدام القادم بعد إتمام الدفع.'
       : 'One-child bookings receive a 10% promo code for future use after payment.',
-    cartHint: isArabic ? 'يمكنك الدفع الآن أو استخدام رصيد المحفظة إذا كان كافياً.' : 'Pay now, or use wallet credit when your balance is enough.',
-    paymentMethod: isArabic ? 'طريقة الدفع' : 'Payment Method',
-    payNow: isArabic ? 'الدفع الآن' : 'Pay now',
-    payNowHint: isArabic ? 'افتحي بوابة الدفع لإتمام الحجز.' : 'Open the payment gateway to complete this booking.',
-    walletCredit: isArabic ? 'استخدام رصيد المحفظة' : 'Use wallet credit',
-    walletCreditHint: isArabic ? 'متاح فقط عندما يغطي رصيد المحفظة كامل المبلغ.' : 'Available only when your wallet covers the full amount.',
-    walletBalance: isArabic ? 'رصيد المحفظة' : 'Wallet balance',
+    paymentMethod: isArabic ? 'كيف تريد أن تدفع؟' : 'How do you want to pay?',
+    payNow: isArabic ? 'بطاقة بنكية' : 'Bank card',
+    walletCredit: isArabic ? 'محفظتي' : 'My wallet',
+    walletBalance: isArabic ? 'الرصيد' : 'Balance',
     walletInsufficient: isArabic ? 'رصيد المحفظة غير كافٍ لهذا الحجز.' : 'Wallet balance is not enough for this booking.',
-    topupInAccount: isArabic ? 'شحن المحفظة من الحساب' : 'Top up in account',
-    submit: isArabic ? 'تأكيد الحجز' : 'Confirm booking',
-    processing: isArabic ? 'جاري المعالجة...' : 'Processing...',
-    successTitle: isArabic ? 'تم تأكيد الحجز' : 'Booking confirmed',
-    bookingNumber: isArabic ? 'رقم الحجز' : 'Booking Number',
-    goOrders: isArabic ? 'عرض حجوزاتي' : 'View My Bookings',
-    goClass: isArabic ? 'العودة للورشة' : 'Back to Class',
-    required: isArabic ? 'يرجى إكمال بيانات كل مشارك.' : 'Please complete each participant entry.',
-    genderRequired: isArabic ? 'يرجى تحديد الجنس لكل مشارك.' : 'Please select a gender for each participant.',
-    audienceMismatch: isArabic ? 'أحد المشاركين لا يطابق فئة الجنس المسموح بها لهذه الورشة.' : 'A participant does not match this class gender eligibility.',
+    processing: isArabic ? 'لحظة من فضلك...' : 'One moment...',
+    successTitle: isArabic ? 'تم حجز مقعدك' : 'Your seat is booked',
+    bookingNumber: isArabic ? 'رقم الحجز' : 'Booking number',
+    goOrders: isArabic ? 'شاهد حجوزاتي' : 'See my bookings',
+    goClass: isArabic ? 'العودة إلى الورشة' : 'Back to the class',
+    required: isArabic ? 'أكمل الاسم وتاريخ الميلاد لكل شخص.' : 'Fill in the name and date of birth for each person.',
+    genderRequired: isArabic ? 'اختر ذكر أو أنثى لكل شخص.' : 'Choose male or female for each person.',
+    audienceMismatch: isArabic ? 'هذه الورشة غير مخصصة لأحد الأشخاص (نساء فقط أو رجال فقط).' : 'This class is not open to one of the people you added (women only or men only).',
     invalidDob: isArabic ? 'تاريخ الميلاد غير صالح.' : 'Invalid date of birth.',
-    termsRequired: isArabic ? 'يجب الموافقة على الشروط قبل الدفع.' : 'You must accept terms before payment.',
+    termsRequired: isArabic ? 'ضع علامة على الموافقة على الشروط قبل الدفع.' : 'Tick the box to accept the terms before you pay.',
     seatsError: isArabic ? 'عدد المشاركين أكبر من المقاعد المتاحة.' : 'Participants exceed available seats.',
-    soldOut: isArabic ? 'المقاعد مكتملة' : 'Sold out',
     noSeats: isArabic ? 'المقاعد ممتلئة حالياً.' : 'This class is currently full.',
-    yourDetails: isArabic ? 'بياناتك (تلقائية)' : 'Your Details (auto-filled)',
-    yourPartnerDetails: isArabic ? 'بيانات الشريك المجاني' : 'Free Partner Details',
     ageTooYoung: isArabic
       ? `عمر أحد المشاركين أقل من الحد الأدنى المطلوب (${classData.minimumAge ?? 0} سنة).`
       : `A participant is below the minimum age requirement (${classData.minimumAge ?? 0} years).`,
@@ -426,7 +496,7 @@ export default function ClassBookingClient({
   useEffect(() => {
     setOtherParticipants((prev) => {
       const next: ParticipantWithPartner[] = Array.from({ length: otherCount }, (_, i) => {
-        const current = prev[i] ?? emptyParticipant();
+        const current = prev[i] ?? emptyParticipant(locale);
         return needsFreePartner(current.dateOfBirth)
           ? current
           : {
@@ -436,7 +506,7 @@ export default function ClassBookingClient({
       });
       return next;
     });
-  }, [needsFreePartner, otherCount]);
+  }, [locale, needsFreePartner, otherCount]);
 
   /* Clamp otherCount when seats change */
   useEffect(() => {
@@ -459,7 +529,7 @@ export default function ClassBookingClient({
   const updateOtherParticipant = (index: number, key: keyof Participant, value: string) => {
     setOtherParticipants((prev) => {
       const next = [...prev];
-      const current = next[index] ?? emptyParticipant();
+      const current = next[index] ?? emptyParticipant(locale);
       const updated = {
         ...current,
         [key]: value,
@@ -478,11 +548,11 @@ export default function ClassBookingClient({
   const updateOtherPartner = (index: number, key: keyof Participant, value: string) => {
     setOtherParticipants((prev) => {
       const next = [...prev];
-      const current = next[index] ?? emptyParticipant();
+      const current = next[index] ?? emptyParticipant(locale);
       next[index] = {
         ...current,
         partner: {
-          ...(current.partner ?? emptyPartner()),
+          ...(current.partner ?? emptyPartner(locale)),
           [key]: value,
         },
       };
@@ -494,7 +564,7 @@ export default function ClassBookingClient({
     setSelfParticipant((prev) => ({
       ...prev,
       partner: {
-        ...(prev.partner ?? emptyPartner()),
+        ...(prev.partner ?? emptyPartner(locale)),
         [key]: value,
       },
     }));
@@ -683,7 +753,7 @@ export default function ClassBookingClient({
       setPromoCodeInput('');
     } catch (promoApplyError) {
       setAppliedPromo(null);
-      setPromoError(promoApplyError instanceof Error ? promoApplyError.message : t.promoInvalid);
+      setPromoError(getFriendlyError(promoApplyError, locale));
     } finally {
       setPromoLoading(false);
     }
@@ -699,6 +769,7 @@ export default function ClassBookingClient({
     setMessage(null);
 
     if (!validateParticipants()) {
+      setShowErrors(true);
       return;
     }
 
@@ -795,7 +866,7 @@ export default function ClassBookingClient({
           },
           onCancel: () => {
             setMessage(null);
-            setError(isArabic ? 'تم إلغاء الدفع.' : 'Payment was cancelled.');
+            setError(isArabic ? 'تم إلغاء الدفع. يمكنك المحاولة مرة أخرى.' : 'You cancelled the payment. You can try again.');
           },
           onError: async (gatewayPayload) => {
             setMessage(null);
@@ -829,631 +900,325 @@ export default function ClassBookingClient({
       saveSelfGender();
       saveOtherParticipants();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Booking failed.');
+      setError(getFriendlyError(submitError, locale));
     } finally {
       setProcessing(false);
     }
   };
 
+  const money = (value: number) => formatAmountWithCurrency(value, classData.currency, { locale });
+  const classTitle = isArabic && classData.titleAr ? classData.titleAr : classData.title;
+
   if (result) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-12">
-        <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-8 shadow-sm">
-          <h1 className="text-2xl font-bold text-emerald-900 dark:text-emerald-200">{t.successTitle}</h1>
-          {result.booking.bookingNumber ? (
-            <p className="mt-3 text-sm text-emerald-800 dark:text-emerald-300">
-              {t.bookingNumber}: <span className="font-semibold">{result.booking.bookingNumber}</span>
-            </p>
-          ) : null}
-          <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
-            {t.total}: {formatAmountWithCurrency(result.booking.totalAmount, result.booking.currency)}
-          </p>
-          {result.booking.promoCode ? (
-            <p className="mt-2 rounded-xl border border-emerald-300/60 bg-white/70 px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-100">
-              {isArabic ? 'كود خصمك القادم' : 'Your future promo code'}: {result.booking.promoCode}
-            </p>
-          ) : null}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={`/${locale}/account/orders`}
-              className="inline-flex rounded-xl bg-[color:var(--primary)] px-4 py-2 text-sm font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)]"
-            >
-              {t.goOrders}
-            </Link>
-            <Link
-              href={`/${locale}/classes/${slug}`}
-              className="inline-flex rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-2 text-sm font-medium text-[color:var(--text)] transition hover:bg-[color:var(--muted)]"
-            >
-              {t.goClass}
-            </Link>
+      <PayPage narrow>
+        <div className="py-6 text-center">
+          <span className="mx-auto inline-flex size-20 items-center justify-center bg-emerald-600 text-white">
+            <FiCheck className="size-12" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 text-3xl font-bold text-[color:var(--text)]">{t.successTitle}</h1>
+          <p className="mt-3 text-xl font-semibold text-[color:var(--text)]">{classTitle}</p>
+          {classDateLabel ? <p className="mt-1 text-lg text-[color:var(--text-muted)]">{classDateLabel}</p> : null}
+          <dl className={`${payCardClass} mt-6 space-y-3 text-base`}>
+            <div className="flex justify-between gap-4">
+              <dt>{t.total}</dt>
+              <dd className="text-xl font-bold">{formatAmountWithCurrency(result.booking.totalAmount, result.booking.currency, { locale })}</dd>
+            </div>
+            {result.booking.bookingNumber ? (
+              <div className="flex justify-between gap-4">
+                <dt className="shrink-0">{t.bookingNumber}</dt>
+                <dd className="font-bold" dir="ltr">{result.booking.bookingNumber}</dd>
+              </div>
+            ) : null}
+            {result.booking.promoCode ? (
+              <div className="flex justify-between gap-4">
+                <dt className="shrink-0">{isArabic ? 'كود خصم لحجزك القادم' : 'Promo code for your next booking'}</dt>
+                <dd className="font-bold" dir="ltr">{result.booking.promoCode}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <div className="mt-6 grid gap-3">
+            <Link href={`/${locale}/account/orders`} className={primaryButtonClass}>{t.goOrders}</Link>
+            <Link href={`/${locale}/classes/${slug}`} className={secondaryButtonClass}>{t.goClass}</Link>
           </div>
         </div>
-      </div>
+      </PayPage>
     );
   }
 
+  const whoOptions = (
+    isSummerCamp
+      ? []
+      : isMomKid
+        ? [
+            { value: 'self' as RegistrationType, label: t.self, icon: FiUser, disabled: !hasBookableSeats },
+            { value: 'other' as RegistrationType, label: t.momKidOther, icon: FiUsers, disabled: !hasBookableSeats },
+          ]
+        : [
+            { value: 'self' as RegistrationType, label: t.self, icon: FiUser, disabled: !hasBookableSeats },
+            { value: 'other' as RegistrationType, label: t.other, icon: FiUserPlus, disabled: !hasBookableSeats },
+            { value: 'both' as RegistrationType, label: t.both, icon: FiUsers, disabled: seatsAvailable < 2 },
+          ]
+  );
+  const payButton = (
+    <button
+      type="button"
+      onClick={() => void submitBooking()}
+      disabled={processing || !hasBookableSeats}
+      className={primaryButtonClass}
+    >
+      {processing ? t.processing : isArabic ? `ادفع ${money(payableTotalAmount)}` : `Pay ${money(payableTotalAmount)}`}
+    </button>
+  );
+  const choiceClass = (selected: boolean) =>
+    `border transition ${
+      selected
+        ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/10 text-[color:var(--text)] shadow-[inset_0_0_0_1px_var(--primary)]'
+        : 'border-[color:var(--input-border)] bg-[color:var(--surface)] text-[color:var(--text)] hover:bg-[color:var(--muted)]'
+    }`;
+
   return (
-    <div className="relative overflow-x-clip pb-16">
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem]">
-        <div className="absolute -left-16 top-8 h-64 w-64 rounded-full bg-coral/18 blur-3xl dark:bg-coral/10" />
-        <div className="absolute right-0 top-20 h-72 w-72 rounded-full bg-teal/18 blur-3xl dark:bg-teal/10" />
+    <PayPage>
+      <h1 className="text-2xl font-bold text-[color:var(--text)] sm:text-3xl">{t.title}</h1>
+      <div className="mt-4 bg-[color:var(--muted)] p-4">
+        <p className="text-lg font-bold text-[color:var(--text)]">{classTitle}</p>
+        {classDateLabel ? (
+          <p className="mt-1 flex items-center gap-2 text-base text-[color:var(--text)]">
+            <FiCalendar className="size-5 shrink-0" aria-hidden="true" />
+            {classDateLabel}
+          </p>
+        ) : null}
+        {classData.audienceGender && classData.audienceGender !== 'MIXED' ? (
+          <p className="mt-1 text-base font-semibold text-[color:var(--text)]">{audienceLabel}</p>
+        ) : null}
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--text)]">{t.title}</h1>
-      <p className="mt-2 text-sm text-[color:var(--text-muted)]">{t.subtitle}</p>
-
-      {scheduleConflict && (
-        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
-          <p className="font-semibold">{isArabic ? 'تنبيه: تعارض في المواعيد' : 'Heads up: schedule conflict'}</p>
-          <p className="mt-1">
-            {isArabic
-              ? `أنت مسجل بالفعل في ورشة “${conflictTitle}” في نفس التاريخ والوقت (${conflictDateLabel}). يمكنك المتابعة، لكن انتبه لتداخل المواعيد.`
-              : `You are already registered in “${conflictTitle}” at the same date and time (${conflictDateLabel}). You can continue, but note the overlapping schedule.`}
-          </p>
+      {scheduleConflict ? (
+        <div className="mt-4">
+          <PayAlert tone="warning" title={isArabic ? 'لديك ورشة أخرى في نفس الوقت' : 'You have another class at this time'}>
+            {conflictTitle} · {conflictDateLabel}
+          </PayAlert>
         </div>
-      )}
-      {error && (
-        <div ref={errorRef} role="alert" className="mt-4 scroll-mt-28 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-300">
-          {error}
+      ) : null}
+      {error ? (
+        <div ref={errorRef} className="mt-4 scroll-mt-28">
+          <PayAlert tone="error">{error}</PayAlert>
         </div>
-      )}
-      {message && (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-300">
-          {message}
-        </div>
-      )}
+      ) : null}
+      {message ? <div className="mt-4"><PayAlert tone="success">{message}</PayAlert></div> : null}
+      {!hasBookableSeats ? <div className="mt-4"><PayAlert tone="warning">{t.noSeats}</PayAlert></div> : null}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="space-y-6">
-
-          <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-[color:var(--text)]">{t.seats}</h2>
-                <p className="mt-1 text-xs text-[color:var(--text-muted)]">
-                  {t.audience}: <span className="text-[color:var(--text)]">{audienceLabel}</span>
-                </p>
-              </div>
-            </div>
-
-            {isSummerCamp ? (
-              <div className="mt-4">
-                <label className="flex items-center gap-2 rounded-xl border border-[color:var(--primary)] bg-[color:var(--primary)]/5 px-3 py-2.5 text-sm text-[color:var(--text)]">
-                  <input
-                    type="radio"
-                    name="registrationType"
-                    checked
-                    readOnly
-                  />
-                  <span>{t.momKidOther}</span>
-                </label>
-                <label className="block text-sm">
-                  <span className="mb-1 mt-3 block text-[color:var(--text)]">{t.participantsCountMomKid}</span>
-                  <select
-                    value={otherCount}
-                    onChange={(event) => setOtherCount(Number(event.target.value))}
-                    disabled={!hasBookableSeats}
-                    className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-[color:var(--text)]"
-                  >
-                    {Array.from({ length: Math.max(1, Math.min(10, seatsAvailable || 1)) }, (_, index) => index + 1).map((count) => (
-                      <option key={count} value={count}>{count}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : isMomKid ? (
-              <div className="mt-4 grid gap-2">
-                {([
-                  { value: 'self' as RegistrationType, label: t.self },
-                  { value: 'other' as RegistrationType, label: t.momKidOther },
-                ]).map((opt) => (
-                  <label
-                    key={opt.value}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition cursor-pointer ${
-                      bookingFor === opt.value
-                        ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5 text-[color:var(--text)]'
-                        : 'border-[color:var(--border)] text-[color:var(--text)]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="registrationType"
-                      checked={bookingFor === opt.value}
-                      onChange={() => setBookingFor(opt.value)}
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-                {othersIncluded ? (
-                  <label className="mt-2 block text-sm">
-                    <span className="mb-1 block text-[color:var(--text)]">{t.participantsCountMomKid}</span>
-                    <select
-                      value={otherCount}
-                      onChange={(event) => setOtherCount(Number(event.target.value))}
-                      disabled={!hasBookableSeats}
-                      className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-[color:var(--text)]"
+      <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_380px] lg:gap-6">
+        <section className="space-y-4">
+          <div className={payCardClass}>
+            <h2 className="text-xl font-bold text-[color:var(--text)]">{isSummerCamp ? t.participantsCountMomKid : t.bookingFor}</h2>
+            {whoOptions.length > 0 ? (
+              <div className={`mt-4 grid gap-2 sm:gap-3 ${whoOptions.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {whoOptions.map((option) => {
+                  const Icon = option.icon;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={bookingFor === option.value}
+                      disabled={option.disabled}
+                      onClick={() => setBookingFor(option.value)}
+                      className={`flex min-h-24 flex-col items-center justify-center gap-2 px-2 py-3 text-center text-base font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-40 ${choiceClass(bookingFor === option.value)}`}
                     >
-                      {Array.from({ length: otherOptionMax }, (_, index) => index + 1).map((count) => (
-                        <option key={count} value={count}>{count}</option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
+                      <Icon className="size-7 shrink-0" aria-hidden="true" />
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
-            ) : (
-              /* Regular classes (cooking, arts & crafts, etc.): 3 explicit options */
-              <div className="mt-4 grid gap-2">
-                {([
-                  { value: 'self' as RegistrationType, label: t.self, disabled: !hasBookableSeats },
-                  { value: 'other' as RegistrationType, label: t.other, disabled: !hasBookableSeats },
-                  { value: 'both' as RegistrationType, label: t.both, disabled: seatsAvailable < 2 },
-                ]).map((opt) => (
-                  <label
-                    key={opt.value}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${opt.disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'} ${
-                      bookingFor === opt.value
-                        ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5 text-[color:var(--text)]'
-                        : 'border-[color:var(--border)] text-[color:var(--text)]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="registrationType"
-                      checked={bookingFor === opt.value}
-                      disabled={opt.disabled}
-                      onChange={() => !opt.disabled && setBookingFor(opt.value)}
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-                {othersIncluded ? (
-                  <label className="mt-1 block text-sm">
-                    <span className="mb-1 block text-[color:var(--text)]">{t.participantsCount}</span>
-                    <select
-                      value={otherCount}
-                      onChange={(event) => setOtherCount(Number(event.target.value))}
-                      className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-[color:var(--text)]"
-                    >
-                      {Array.from({ length: Math.max(1, otherOptionMax) }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>{n}</option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-              </div>
-            )}
-
-            {!hasBookableSeats ? (
-              <p className="mt-3 text-xs text-rose-600 dark:text-rose-400">{t.noSeats}</p>
-            ) : (
-              <p className="mt-3 text-xs text-[color:var(--text-muted)]">{t.simpleHint}</p>
-            )}
-          </div>
-
-          {/* ── Participant Details ── */}
-          <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-            <h2 className="text-lg font-semibold text-[color:var(--text)]">{t.participants}</h2>
-            {isMomKid && !isSummerCamp ? (
-              <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-300">
-                {t.momKidPolicy}
-              </p>
             ) : null}
-            <div className="mt-4 space-y-5">
+            {othersIncluded ? (
+              <div className="mt-4 flex items-center justify-between gap-4">
+                <span className="text-base font-semibold text-[color:var(--text)]">
+                  {isSummerCamp || isMomKid ? t.participantsCountMomKid : t.participantsCount}
+                </span>
+                <QuantityStepper
+                  value={otherCount}
+                  min={1}
+                  max={otherOptionMax}
+                  disabled={!hasBookableSeats}
+                  onChange={setOtherCount}
+                  decreaseLabel={isArabic ? 'تقليل العدد' : 'One less person'}
+                  increaseLabel={isArabic ? 'زيادة العدد' : 'One more person'}
+                />
+              </div>
+            ) : null}
+          </div>
 
-              {/* Self participant – read-only auto-filled */}
-              {selfIncluded && (
-                <div className="rounded-xl border border-[color:var(--primary)]/30 bg-[color:var(--primary)]/5 p-4">
-                  <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{isMomKid ? t.yourDetails : t.attendeeOne}</p>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.fullName}</span>
-                      <input
-                        value={selfParticipant.fullName}
-                        readOnly
-                        disabled
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-2 text-sm text-[color:var(--text)] opacity-70 cursor-not-allowed"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.dateOfBirth}</span>
-                      <input
-                        type="date"
-                        value={selfParticipant.dateOfBirth}
-                        onChange={(event) => updateSelfParticipant('dateOfBirth', event.target.value)}
-                        readOnly={Boolean(currentUser.dateOfBirth)}
-                        disabled={Boolean(currentUser.dateOfBirth)}
-                        max={new Date().toISOString().split('T')[0]}
-                        className={`w-full rounded-xl border border-[color:var(--border)] px-3 py-2 text-sm text-[color:var(--text)] ${
-                          currentUser.dateOfBirth
-                            ? 'bg-[color:var(--muted)] opacity-70 cursor-not-allowed'
-                            : 'bg-[color:var(--surface)]'
-                        }`}
-                      />
-                    </label>
-                    {!currentUser.gender && (
-                      <label className="text-sm">
-                        <span className="mb-1.5 block text-[color:var(--text)]">{t.gender}</span>
-                        <select
-                          value={selfParticipant.gender}
-                          onChange={(event) => updateSelfParticipant('gender', event.target.value)}
-                          className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                        >
-                          <option value="">{isArabic ? 'اختر الجنس' : 'Select gender'}</option>
-                          <option value="MALE">{isArabic ? 'ذكر' : 'Male'}</option>
-                          <option value="FEMALE">{isArabic ? 'أنثى' : 'Female'}</option>
-                        </select>
-                      </label>
-                    )}
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.preferredLanguage}</span>
-                      <select
-                        value={selfParticipant.preferredLanguage}
-                        disabled
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-2 text-sm text-[color:var(--text)] opacity-70 cursor-not-allowed"
-                      >
-                        <option value="en">{isArabic ? 'الإنجليزية' : 'English'}</option>
-                        <option value="ar">{isArabic ? 'العربية' : 'Arabic'}</option>
-                      </select>
-                    </label>
-                  </div>
-                  {isMomKid && needsFreePartner(selfParticipant.dateOfBirth) ? (
-                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-900/20">
-                      <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.yourPartnerDetails}</p>
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.fullName}</span>
-                          <input
-                            value={selfParticipant.partner?.fullName ?? ''}
-                            onChange={(event) => setSelfPartnerValue('fullName', event.target.value)}
-                            placeholder={t.fullName}
-                            autoComplete="name"
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          />
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.dateOfBirth}</span>
-                          <input
-                            type="date"
-                            value={selfParticipant.partner?.dateOfBirth ?? ''}
-                            onChange={(event) => setSelfPartnerValue('dateOfBirth', event.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          />
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.gender}</span>
-                          <select
-                            value={selfParticipant.partner?.gender ?? ''}
-                            onChange={(event) => setSelfPartnerValue('gender', event.target.value)}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          >
-                            <option value="">{isArabic ? 'اختر الجنس' : 'Select gender'}</option>
-                            <option value="MALE">{isArabic ? 'ذكر' : 'Male'}</option>
-                            <option value="FEMALE">{isArabic ? 'أنثى' : 'Female'}</option>
-                          </select>
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.preferredLanguage}</span>
-                          <select
-                            value={selfParticipant.partner?.preferredLanguage ?? 'en'}
-                            onChange={(event) => setSelfPartnerValue('preferredLanguage', event.target.value)}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          >
-                            <option value="en">{isArabic ? 'الإنجليزية' : 'English'}</option>
-                            <option value="ar">{isArabic ? 'العربية' : 'Arabic'}</option>
-                          </select>
-                        </label>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              )}
+          {isMomKid && !isSummerCamp ? <PayAlert tone="warning">{t.momKidPolicy}</PayAlert> : null}
 
-              {/* Other participants – editable, with saved participants selector */}
-              {othersIncluded && otherParticipants.slice(0, otherCount).map((participant, index) => (
-                <div
-                  key={`other-${index}`}
-                  className="rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] p-4"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[color:var(--text)]">
-                      {t.participant} {selfIncluded ? index + 2 : index + 1}
-                    </p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.fullName}</span>
-                      <input
-                        value={participant.fullName}
-                        onChange={(event) => updateOtherParticipant(index, 'fullName', event.target.value)}
-                        placeholder={t.fullName}
-                        autoComplete="name"
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.dateOfBirth}</span>
-                      <input
-                        type="date"
-                        value={participant.dateOfBirth}
-                        onChange={(event) => updateOtherParticipant(index, 'dateOfBirth', event.target.value)}
-                        max={new Date().toISOString().split('T')[0]}
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.gender}</span>
-                      <select
-                        value={participant.gender}
-                        onChange={(event) => updateOtherParticipant(index, 'gender', event.target.value)}
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                      >
-                        <option value="">{isArabic ? 'اختر الجنس' : 'Select gender'}</option>
-                        <option value="MALE">{isArabic ? 'ذكر' : 'Male'}</option>
-                        <option value="FEMALE">{isArabic ? 'أنثى' : 'Female'}</option>
-                      </select>
-                    </label>
-                    <label className="text-sm">
-                      <span className="mb-1.5 block text-[color:var(--text)]">{t.preferredLanguage}</span>
-                      <select
-                        value={participant.preferredLanguage}
-                        onChange={(event) => updateOtherParticipant(index, 'preferredLanguage', event.target.value)}
-                        className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                      >
-                        <option value="en">{isArabic ? 'الإنجليزية' : 'English'}</option>
-                        <option value="ar">{isArabic ? 'العربية' : 'Arabic'}</option>
-                      </select>
-                    </label>
-                  </div>
-                  {isMomKid && needsFreePartner(participant.dateOfBirth) ? (
-                    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-900/20">
-                      <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">{t.partnerDetails}</p>
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.fullName}</span>
-                          <input
-                            value={participant.partner?.fullName ?? ''}
-                            onChange={(event) => updateOtherPartner(index, 'fullName', event.target.value)}
-                            placeholder={t.fullName}
-                            autoComplete="name"
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          />
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.dateOfBirth}</span>
-                          <input
-                            type="date"
-                            value={participant.partner?.dateOfBirth ?? ''}
-                            onChange={(event) => updateOtherPartner(index, 'dateOfBirth', event.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          />
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.gender}</span>
-                          <select
-                            value={participant.partner?.gender ?? ''}
-                            onChange={(event) => updateOtherPartner(index, 'gender', event.target.value)}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          >
-                            <option value="">{isArabic ? 'اختر الجنس' : 'Select gender'}</option>
-                            <option value="MALE">{isArabic ? 'ذكر' : 'Male'}</option>
-                            <option value="FEMALE">{isArabic ? 'أنثى' : 'Female'}</option>
-                          </select>
-                        </label>
-                        <label className="text-sm">
-                          <span className="mb-1.5 block text-[color:var(--text)]">{t.preferredLanguage}</span>
-                          <select
-                            value={participant.partner?.preferredLanguage ?? 'en'}
-                            onChange={(event) => updateOtherPartner(index, 'preferredLanguage', event.target.value)}
-                            className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-                          >
-                            <option value="en">{isArabic ? 'الإنجليزية' : 'English'}</option>
-                            <option value="ar">{isArabic ? 'العربية' : 'Arabic'}</option>
-                          </select>
-                        </label>
-                      </div>
-                    </div>
-                  ) : null}
+          {selfIncluded ? (
+            <div className={payCardClass}>
+              <p className="flex items-center gap-2 text-lg font-bold text-[color:var(--text)]">
+                <FiUser className="size-5 shrink-0" aria-hidden="true" />
+                {selfParticipant.fullName}
+              </p>
+              {/* The account already knows these; ask only for what is missing. */}
+              {!currentUser.dateOfBirth || !currentUser.gender ? (
+                <div className="mt-4">
+                  <ParticipantFields locale={locale} value={selfParticipant} onChange={updateSelfParticipant} showErrors={showErrors} hideName hideDateOfBirth={Boolean(currentUser.dateOfBirth)} />
                 </div>
-              ))}
+              ) : null}
+              {isMomKid && needsFreePartner(selfParticipant.dateOfBirth) ? (
+                <div className="mt-5 bg-[color:var(--muted)] p-4">
+                  <p className="mb-4 text-lg font-bold text-[color:var(--text)]">{t.partnerDetails}</p>
+                  <ParticipantFields locale={locale} value={selfParticipant.partner} onChange={setSelfPartnerValue} showErrors={showErrors} />
+                </div>
+              ) : null}
             </div>
-          </div>
+          ) : null}
 
-          <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-            <label className="flex items-start gap-2 text-sm text-[color:var(--text)]">
-              <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} className="mt-0.5" />
-              <span>
-                {isArabic ? 'أوافق على ' : 'I agree to the '}
-                <Link href={`/${locale}/terms`} className="underline font-medium text-blue-600 hover:text-blue-800">
-                  {isArabic ? 'الشروط والأحكام' : 'terms and conditions'}
-                </Link>
-              </span>
-            </label>
-          </div>
-
-          <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-            <label className="text-sm">
-              <span className="mb-1 block text-[color:var(--text)]">{t.specialRequests}</span>
-              <textarea
-                rows={3}
-                value={specialRequests}
-                onChange={(event) => setSpecialRequests(event.target.value)}
-                placeholder={isArabic ? 'اختياري' : 'Optional'}
-                className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm text-[color:var(--text)]"
-              />
-            </label>
-          </div>
+          {othersIncluded
+            ? otherParticipants.slice(0, otherCount).map((participant, index) => (
+                <div key={`other-${index}`} className={payCardClass}>
+                  <p className="mb-4 text-lg font-bold text-[color:var(--text)]">
+                    {t.participant} {selfIncluded ? index + 2 : index + 1}
+                  </p>
+                  <ParticipantFields
+                    locale={locale}
+                    value={participant}
+                    onChange={(key, value) => updateOtherParticipant(index, key, value)}
+                    showErrors={showErrors}
+                  />
+                  {isMomKid && needsFreePartner(participant.dateOfBirth) ? (
+                    <div className="mt-5 bg-[color:var(--muted)] p-4">
+                      <p className="mb-4 text-lg font-bold text-[color:var(--text)]">{t.partnerDetails}</p>
+                      <ParticipantFields
+                        locale={locale}
+                        value={participant.partner}
+                        onChange={(key, value) => updateOtherPartner(index, key, value)}
+                        showErrors={showErrors}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ))
+            : null}
         </section>
 
-        <aside className="h-fit rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-[color:var(--text)]">
-            {isArabic && classData.titleAr ? classData.titleAr : classData.title}
-          </h2>
-          <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--muted)] p-4">
-            <p className="text-sm text-[color:var(--text-muted)]">{t.cartHint}</p>
-            <p className="mt-2 text-xs text-[color:var(--text-subtle)]">{t.simpleHint}</p>
-          </div>
-          <div className="mt-4 rounded-2xl border border-[color:var(--border)] p-4">
-            <p className="text-sm font-semibold text-[color:var(--text)]">{t.paymentMethod}</p>
-            <div className="mt-3 space-y-2">
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 text-sm transition ${
-                  paymentMethod === 'ONLINE'
-                    ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5'
-                    : 'border-[color:var(--border)]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="bookingPaymentMethod"
-                  checked={paymentMethod === 'ONLINE'}
-                  onChange={() => setPaymentMethod('ONLINE')}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="block font-semibold text-[color:var(--text)]">{t.payNow}</span>
-                  <span className="mt-0.5 block text-xs text-[color:var(--text-muted)]">{t.payNowHint}</span>
-                </span>
-              </label>
-              <label
-                className={`flex items-start gap-3 rounded-xl border px-3 py-3 text-sm transition ${
-                  walletHasEnoughBalance
-                    ? 'cursor-pointer'
-                    : 'cursor-not-allowed opacity-65'
-                } ${
-                  paymentMethod === 'WALLET'
-                    ? 'border-[color:var(--primary)] bg-[color:var(--primary)]/5'
-                    : 'border-[color:var(--border)]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="bookingPaymentMethod"
-                  checked={paymentMethod === 'WALLET'}
-                  onChange={() => {
-                    if (walletHasEnoughBalance) setPaymentMethod('WALLET');
-                  }}
-                  disabled={!walletHasEnoughBalance}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="block font-semibold text-[color:var(--text)]">{t.walletCredit}</span>
-                  <span className="mt-0.5 block text-xs text-[color:var(--text-muted)]">{t.walletCreditHint}</span>
-                  <span className="mt-1 block text-xs text-[color:var(--text)]">
-                    {t.walletBalance}: {formatAmountWithCurrency(walletBalance, wallet?.currency ?? classData.currency)}
-                  </span>
-                </span>
-              </label>
-            </div>
-            {!walletHasEnoughBalance ? (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300">
-                <p>{t.walletInsufficient}</p>
-                <Link href={`/${locale}/account/wallet`} className="mt-1 inline-flex font-semibold underline">
-                  {t.topupInAccount}
-                </Link>
+        <aside className={`${payCardClass} h-fit`}>
+          {/* The choice only appears when there really is one. */}
+          {walletHasEnoughBalance && walletBalance > 0 ? (
+            <fieldset className="mb-4">
+              <legend className="mb-3 text-xl font-bold text-[color:var(--text)]">{t.paymentMethod}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  { value: 'ONLINE' as BookingPaymentMethod, label: t.payNow, note: null },
+                  { value: 'WALLET' as BookingPaymentMethod, label: t.walletCredit, note: `${t.walletBalance}: ${money(walletBalance)}` },
+                ]).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={paymentMethod === option.value}
+                    onClick={() => setPaymentMethod(option.value)}
+                    className={`flex min-h-20 flex-col items-center justify-center gap-1 px-2 py-3 text-center text-base font-semibold ${choiceClass(paymentMethod === option.value)}`}
+                  >
+                    {option.label}
+                    {option.note ? <span className="text-sm font-normal text-[color:var(--text-muted)]">{option.note}</span> : null}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
+          <dl className="space-y-2 text-base text-[color:var(--text)]">
+            {paidParticipants > 1 || summerCampDiscountAmount > 0 || promoDiscountAmount > 0 ? (
+              <div className="flex justify-between gap-4">
+                <dt>{paidParticipants} × {money(classData.price)}</dt>
+                <dd>{money(totalAmount)}</dd>
               </div>
             ) : null}
-          </div>
-          <div className="mt-4 rounded-2xl border border-[color:var(--border)] p-4">
-            <p className="text-sm font-semibold text-[color:var(--text)]">{t.promoCode}</p>
+            {summerCampDiscountAmount > 0 ? (
+              <div className="flex justify-between gap-4 font-semibold text-emerald-700 dark:text-emerald-300">
+                <dt>{t.summerCampDiscount}</dt>
+                <dd>{money(summerCampDiscountAmount)}</dd>
+              </div>
+            ) : null}
+            {promoDiscountAmount > 0 ? (
+              <div className="flex justify-between gap-4 font-semibold text-emerald-700 dark:text-emerald-300">
+                <dt>{t.promoDiscount}</dt>
+                <dd>{money(promoDiscountAmount)}</dd>
+              </div>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-lg font-bold">{t.total}</dt>
+              <dd className="text-2xl font-bold">{money(payableTotalAmount)}</dd>
+            </div>
+          </dl>
+          {isSummerCamp && summerCampDiscountAmount === 0 ? (
+            <p className="mt-2 text-base leading-7 text-[color:var(--text-muted)]">{t.summerCampFuturePromo}</p>
+          ) : null}
+
+          <div className="mt-4 divide-y divide-[color:var(--border)] border-y border-[color:var(--border)]">
             {appliedPromo ? (
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-300/60 bg-emerald-500/10 px-3 py-2.5 text-sm">
-                <span className="min-w-0">
-                  <span className="block text-xs text-emerald-700 dark:text-emerald-300">{t.promoApplied}</span>
-                  <span className="block truncate font-semibold text-emerald-900 dark:text-emerald-200">{appliedPromo.code}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={removePromoCode}
-                  className="shrink-0 rounded-lg border border-emerald-300/60 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/10 dark:text-emerald-200"
-                >
-                  {t.removePromo}
-                </button>
+              <div className="flex items-center justify-between gap-3 py-1 text-base">
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t.promoApplied}: <bdi dir="ltr">{appliedPromo.code}</bdi></span>
+                <button type="button" onClick={removePromoCode} className="min-h-12 shrink-0 px-2 font-semibold text-rose-700 dark:text-rose-300">{t.removePromo}</button>
               </div>
             ) : (
-              <div className="mt-3 flex gap-2">
-                <input
-                  value={promoCodeInput}
-                  onChange={(event) => {
-                    setPromoCodeInput(event.target.value.toUpperCase());
-                    if (promoError) setPromoError(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      void applyPromoCode();
-                    }
-                  }}
-                  placeholder={t.promoPlaceholder}
-                  className="min-w-0 flex-1 rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-2 text-sm uppercase text-[color:var(--text)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => void applyPromoCode()}
-                  disabled={promoLoading || !promoCodeInput.trim()}
-                  className="shrink-0 rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-2 text-sm font-semibold text-[color:var(--text)] transition hover:bg-[color:var(--border)] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {promoLoading ? t.processing : t.applyPromo}
-                </button>
-              </div>
+              <OptionalSection label={t.promoCode}>
+                <div className="flex gap-2">
+                  <input
+                    value={promoCodeInput}
+                    onChange={(event) => {
+                      setPromoCodeInput(event.target.value.toUpperCase());
+                      if (promoError) setPromoError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void applyPromoCode();
+                      }
+                    }}
+                    aria-label={t.promoCode}
+                    aria-invalid={promoError ? true : undefined}
+                    dir="ltr"
+                    autoComplete="off"
+                    className="flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void applyPromoCode()}
+                    disabled={promoLoading || !promoCodeInput.trim()}
+                    className="min-h-12 shrink-0 border border-[color:var(--input-border)] px-4 text-base font-semibold text-[color:var(--text)] hover:bg-[color:var(--muted)] disabled:opacity-60"
+                  >
+                    {t.applyPromo}
+                  </button>
+                </div>
+                {promoError ? <p role="alert" className="mt-2 text-base font-medium text-rose-700 dark:text-rose-300">{promoError}</p> : null}
+              </OptionalSection>
             )}
-            {promoError ? (
-              <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{promoError}</p>
-            ) : null}
-          </div>
-          <div className="mt-4 space-y-2 text-sm text-[color:var(--text)]">
-            <div className="flex items-center justify-between">
-              <span>{t.classDate}</span>
-              <span className="max-w-[180px] text-right font-semibold">{classDateLabel ?? '-'}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>{t.seats}</span>
-              <span className="font-semibold">{paidParticipants}</span>
-            </div>
-            <div className="border-t border-[color:var(--border)] pt-2 text-base font-semibold text-[color:var(--text)]">
-              {summerCampDiscountAmount > 0 || promoDiscountAmount > 0 ? (
-                <div className="flex items-center justify-between text-sm font-medium">
-                  <span>{t.subtotal}</span>
-                  <span>{formatAmountWithCurrency(totalAmount, classData.currency)}</span>
-                </div>
-              ) : null}
-              {summerCampDiscountAmount > 0 ? (
-                <div className="mt-1 flex items-center justify-between text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                  <span>{t.summerCampDiscount}</span>
-                  <span>-{formatAmountWithCurrency(summerCampDiscountAmount, classData.currency)}</span>
-                </div>
-              ) : null}
-              {promoDiscountAmount > 0 && appliedPromo ? (
-                <div className="mt-1 flex items-center justify-between text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                  <span>{t.promoDiscount} ({appliedPromo.code})</span>
-                  <span>-{formatAmountWithCurrency(promoDiscountAmount, classData.currency)}</span>
-                </div>
-              ) : null}
-              <div className="mt-1 flex items-center justify-between">
-                <span>{t.total}</span>
-                <span>{formatAmountWithCurrency(payableTotalAmount, classData.currency)}</span>
-              </div>
-              {isSummerCamp && summerCampDiscountAmount === 0 ? (
-                <p className="mt-2 text-xs font-normal text-[color:var(--text-subtle)]">{t.summerCampFuturePromo}</p>
-              ) : null}
-            </div>
+            <OptionalSection label={t.specialRequests}>
+              <textarea
+                rows={3}
+                aria-label={t.specialRequests}
+                value={specialRequests}
+                onChange={(event) => setSpecialRequests(event.target.value)}
+                className="w-full"
+              />
+            </OptionalSection>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              void submitBooking();
-            }}
-            disabled={processing || !hasBookableSeats}
-            className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {processing ? t.processing : t.submit}
-          </button>
+          <label className={`mt-4 flex min-h-14 cursor-pointer items-center gap-3 border p-3 text-base text-[color:var(--text)] ${showErrors && !termsAccepted ? 'border-rose-700' : 'border-[color:var(--input-border)]'}`}>
+            <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} />
+            <span>
+              {isArabic ? 'أوافق على ' : 'I agree to the '}
+              <Link href={`/${locale}/terms`} target="_blank" className="font-semibold underline underline-offset-4">
+                {isArabic ? 'الشروط والأحكام' : 'terms and conditions'}
+              </Link>
+            </span>
+          </label>
+          <div className="mt-4 hidden lg:block">{payButton}</div>
+          <SecurePaymentNote locale={locale} />
         </aside>
       </div>
-      </div>
-    </div>
+
+      <MobilePayBar label={t.total} amount={money(payableTotalAmount)}>{payButton}</MobilePayBar>
+    </PayPage>
   );
 }

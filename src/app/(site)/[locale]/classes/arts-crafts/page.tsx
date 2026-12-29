@@ -11,7 +11,7 @@ import { findManyClasses } from "@/lib/db/classes";
 import { getClassRepeatRequestSummaries } from "@/lib/db/classRepeatRequests";
 import { ClassCategory } from "@/lib/db/types";
 import { formatAmountWithCurrency } from "@/lib/formatNumber";
-import { formatDurationClock } from "@/lib/formatDuration";
+import { formatDurationWords } from "@/lib/formatDuration";
 import { isLocale, type Locale } from "@/lib/locale";
 import { getPublicSitePageSettings } from "@/lib/sitePageSettings";
 import ClassListingHeader from "@/components/site/ClassListingHeader";
@@ -68,7 +68,7 @@ export default async function ArtsCraftsClassesPage({
     bookNow: isArabic ? "عرض التفاصيل والحجز" : "View Details & Book",
     fullyBooked: isArabic ? "اكتمل الحجز" : "Fully Booked",
     noClasses: isArabic
-      ? "لا توجد دروس فنون وحرف منشورة حالياً."
+      ? "لا توجد ورش فنون الآن. عد إلينا قريباً."
       : "No published arts & crafts classes right now.",
     activeClasses: isArabic ? "الورش النشطة" : "Active Workshops",
     endedClasses: isArabic ? "ورش منتهية" : "Ended Workshops",
@@ -83,7 +83,8 @@ export default async function ArtsCraftsClassesPage({
   const formatDate = (date: Date | string) => {
     const d = new Date(date);
     return d.toLocaleDateString(isArabic ? "ar-OM-u-nu-latn" : "en-OM", {
-      month: "short",
+      weekday: "long",
+      month: "long",
       day: "numeric",
       timeZone: DISPLAY_TIMEZONE,
     });
@@ -157,13 +158,13 @@ export default async function ArtsCraftsClassesPage({
             {activeClasses.length > 0 ? (
               <section className="space-y-4">
                 <h2 className="text-2xl font-semibold text-[color:var(--text)]">{t.activeClasses}</h2>
-                <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
                   {activeClasses.map((cls) => (
                     <article
                       key={cls.id}
                       className="group overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
                     >
-                      <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[3/4]">
+                      <div className="relative aspect-[4/3] overflow-hidden">
                         {cls.image ? (
                           <Image
                             src={cls.image}
@@ -177,41 +178,41 @@ export default async function ArtsCraftsClassesPage({
                           </div>
                         )}
 
-                        <div className="absolute right-2 top-2 rounded-full bg-[color:var(--surface)]/95 px-2 py-1 text-[11px] font-semibold text-[color:var(--text)] shadow-sm backdrop-blur sm:right-4 sm:top-4 sm:px-3 sm:text-xs">
-                          {formatAmountWithCurrency(cls.price, cls.currency)}
+                        <div className="absolute right-2 top-2 rounded-full bg-[color:var(--surface)]/95 px-2 py-1 text-lg font-bold text-[color:var(--text)] shadow-sm sm:right-4 sm:top-4 sm:px-3">
+                          {formatAmountWithCurrency(cls.price, cls.currency, { locale })}
                         </div>
                         {Math.max(0, (cls.seatsTotal ?? 0) - (cls.seatsBooked ?? 0)) <= 0 ? (
-                          <div className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-1 text-[11px] font-semibold text-white shadow-sm sm:left-4 sm:top-4 sm:px-3 sm:text-xs">
+                          <div className="absolute left-2 top-2 rounded-full bg-red-700 px-3 py-1.5 text-sm font-semibold text-white shadow-sm sm:left-4 sm:top-4">
                             {t.fullyBooked}
                           </div>
                         ) : null}
                       </div>
 
-                      <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
-                        <h3 className="line-clamp-2 text-sm font-semibold text-[color:var(--text)] sm:text-lg">
+                      <div className="space-y-3 p-4 sm:p-5">
+                        <h3 className="line-clamp-2 text-xl font-bold text-[color:var(--text)]">
                           {isArabic && cls.titleAr ? cls.titleAr : cls.title}
                         </h3>
 
                         {cls.description ? (
-                          <p className="line-clamp-2 text-xs leading-5 text-[color:var(--text-muted)] sm:text-sm sm:leading-6">
+                          <p className="line-clamp-2 text-base leading-7 text-[color:var(--text-muted)]">
                             {isArabic && cls.descriptionAr ? cls.descriptionAr : cls.description}
                           </p>
                         ) : null}
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[color:var(--text-muted)] sm:gap-3 sm:text-xs">
+                        <div className="flex flex-wrap items-center gap-2 text-base text-[color:var(--text-muted)]">
                           {cls.durationMinutes ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--muted)] px-2.5 py-1">
                               <FiClock className="size-3.5" />
-                              {t.duration}: {formatDurationClock(cls.durationMinutes)}
+                              {t.duration}: {formatDurationWords(cls.durationMinutes, locale)}
                             </span>
                           ) : null}
                         </div>
 
                         {cls.startDateTime ? (
                           <div className="space-y-2">
-                            <div className="flex items-center justify-between rounded-xl border border-[color:var(--border)] bg-[color:var(--muted)] px-2.5 py-2 sm:px-3">
-                              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--text)] sm:gap-2 sm:text-xs">
-                                <FiCalendar className="size-3.5 text-[color:var(--primary)]" />
+                            <div className="flex items-center">
+                              <p className="inline-flex items-center gap-2 text-base font-semibold text-[color:var(--text)]">
+                                <FiCalendar className="size-5 shrink-0 text-[color:var(--primary)]" />
                                 {cls.endDateTime
                                   && new Date(cls.startDateTime).toLocaleDateString("en-CA", { timeZone: DISPLAY_TIMEZONE })
                                     !== new Date(cls.endDateTime).toLocaleDateString("en-CA", { timeZone: DISPLAY_TIMEZONE })
@@ -229,14 +230,14 @@ export default async function ArtsCraftsClassesPage({
 
                         <Link
                           href={`/${locale}/classes/${cls.slug}`}
-                          className={`inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
+                          className={`inline-flex min-h-13 w-full items-center justify-center gap-2 px-4 py-3 text-lg font-bold transition ${
                             Math.max(0, (cls.seatsTotal ?? 0) - (cls.seatsBooked ?? 0)) <= 0
                               ? "border border-[color:var(--border)] bg-[color:var(--muted)] text-[color:var(--text-muted)] hover:bg-[color:var(--surface)]"
                               : "bg-[color:var(--primary)] text-[color:var(--primary-foreground)] hover:bg-[color:var(--primary-hover)]"
                           }`}
                         >
                           {Math.max(0, (cls.seatsTotal ?? 0) - (cls.seatsBooked ?? 0)) <= 0 ? t.fullyBooked : t.bookNow}
-                          <FiArrowRight className="rtl:rotate-180 size-4" />
+                          <FiArrowRight className="rtl:rotate-180 size-5" />
                         </Link>
                       </div>
                     </article>
@@ -251,13 +252,13 @@ export default async function ArtsCraftsClassesPage({
                   <h2 className="text-2xl font-semibold text-[color:var(--text)]">{t.endedClasses}</h2>
                   <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.endedSubtitle}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:gap-6 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-3">
                   {endedClasses.map((cls) => (
                     <article
                       key={cls.id}
                       className="group overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm"
                     >
-                      <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[3/4]">
+                      <div className="relative aspect-[4/3] overflow-hidden">
                         {cls.image ? (
                           <Image
                             src={cls.image}
@@ -271,8 +272,8 @@ export default async function ArtsCraftsClassesPage({
                           </div>
                         )}
 
-                        <div className="absolute right-2 top-2 rounded-full bg-[color:var(--surface)]/95 px-2 py-1 text-[11px] font-semibold text-[color:var(--text)] shadow-sm backdrop-blur sm:right-4 sm:top-4 sm:px-3 sm:text-xs">
-                          {formatAmountWithCurrency(cls.price, cls.currency)}
+                        <div className="absolute right-2 top-2 rounded-full bg-[color:var(--surface)]/95 px-2 py-1 text-lg font-bold text-[color:var(--text)] shadow-sm sm:right-4 sm:top-4 sm:px-3">
+                          {formatAmountWithCurrency(cls.price, cls.currency, { locale })}
                         </div>
                       </div>
 
@@ -291,7 +292,7 @@ export default async function ArtsCraftsClassesPage({
                           {cls.durationMinutes ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--muted)] px-2.5 py-1">
                               <FiClock className="size-3.5" />
-                              {t.duration}: {formatDurationClock(cls.durationMinutes)}
+                              {t.duration}: {formatDurationWords(cls.durationMinutes, locale)}
                             </span>
                           ) : null}
                         </div>

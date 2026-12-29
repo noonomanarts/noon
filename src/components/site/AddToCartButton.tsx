@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
+import { getFriendlyError } from '@/lib/friendlyErrors';
 
 export default function AddToCartButton({
   productId,
@@ -45,9 +47,9 @@ export default function AddToCartButton({
       }
 
       window.dispatchEvent(new CustomEvent('cart:changed', { detail: { delta: Math.max(1, Math.trunc(quantity || 1)) } }));
-      setMessage(isArabic ? 'تمت إضافة المنتج إلى السلة.' : 'Product added to cart.');
+      setMessage(isArabic ? 'تمت الإضافة ✓ اذهب إلى السلة' : 'Added ✓ Go to cart');
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Failed to add product to cart');
+      setError(getFriendlyError(requestError, locale));
     } finally {
       setLoading(false);
     }
@@ -61,14 +63,23 @@ export default function AddToCartButton({
         onClick={() => void handleAdd()}
         className={
           buttonClassName ??
-          "inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--primary)] px-4 py-2.5 text-sm font-semibold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          "inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--primary)] min-h-14 px-4 py-3 text-lg font-bold text-[color:var(--primary-foreground)] transition hover:bg-[color:var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         }
       >
         {loading ? (loadingLabel ?? (isArabic ? 'جاري الإضافة...' : 'Adding...')) : (idleLabel ?? (isArabic ? 'أضف إلى السلة' : 'Add to Cart'))}
       </button>
 
-      {showFeedback && message && <p className="text-xs text-emerald-700 dark:text-emerald-300">{message}</p>}
-      {showFeedback && error && <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
+      {showFeedback && message ? (
+        <div role="status">
+          <Link
+            href={`/${locale}/cart`}
+            className="inline-flex min-h-12 w-full items-center justify-center border border-[color:var(--primary)] px-2 py-2 text-center text-base font-bold leading-tight text-[color:var(--primary)] hover:bg-[color:var(--muted)]"
+          >
+            {message}
+          </Link>
+        </div>
+      ) : null}
+      {showFeedback && error ? <p role="alert" className="text-base font-medium text-rose-700 dark:text-rose-300">{error}</p> : null}
     </div>
   );
 }

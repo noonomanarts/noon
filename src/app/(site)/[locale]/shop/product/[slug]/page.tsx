@@ -136,7 +136,7 @@ export default async function ShopProductDetailsPage({
                   </p>
                   <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--text)]">{title}</h1>
                   <p className="text-2xl font-extrabold text-[color:var(--text)]">
-                    {formatAmountWithCurrency(product.price, product.currency)}
+                    {formatAmountWithCurrency(product.price, product.currency, { locale })}
                   </p>
                 </div>
 

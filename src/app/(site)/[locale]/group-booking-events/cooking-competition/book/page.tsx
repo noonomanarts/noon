@@ -1,4 +1,5 @@
 'use client';
+import { getFriendlyError } from '@/lib/friendlyErrors';
 import { formatBookingDate, formatBookingTime } from '@/lib/forms/bookingSummaryFormat';
 
 import Image from 'next/image';
@@ -6,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { isLocale, type Locale } from '@/lib/locale';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { MdGroup, MdSchedule, MdEmail, MdPhone, MdBusiness, MdCalculate } from 'react-icons/md';
-import { IoTrophy, IoCalendar, IoCheckmarkCircle, IoClose } from 'react-icons/io5';
+import { IoTrophy, IoCalendar, IoCheckmarkCircle } from 'react-icons/io5';
 import { BiSolidGift } from 'react-icons/bi';
 import { HiSparkles } from 'react-icons/hi2';
 import BookingFormError from '@/components/site/BookingFormError';
@@ -53,6 +54,12 @@ export default function CookingCompetitionBookingPage() {
   const locale = (isLocale(params.locale as string) ? params.locale : 'en') as Locale;
   
   const [currentStep, setCurrentStep] = useState<Step>(1);
+
+  // Each step starts at its top, not where the last button was.
+  useEffect(() => {
+    if (currentStep > 1) window.scrollTo({ top: 0 });
+  }, [currentStep]);
+
   const [bookingData, setBookingData] = useState<BookingData>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +119,7 @@ export default function CookingCompetitionBookingPage() {
       } catch (loadError) {
         if (!ignore) {
           setGiftOptions([]);
-          setError(loadError instanceof Error ? loadError.message : 'Failed to load gift add-ons');
+          setError(getFriendlyError(loadError, locale));
         }
       } finally {
         if (!ignore) {
@@ -126,7 +133,7 @@ export default function CookingCompetitionBookingPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     setBookingData((prev) => {
@@ -205,7 +212,7 @@ export default function CookingCompetitionBookingPage() {
     popular: locale === 'ar' ? 'الأفضل' : 'POPULAR',
     calculatorTitle: locale === 'ar' ? 'حاسبة السعر' : 'Price Calculator',
     calculatorSubtitle: locale === 'ar'
-      ? 'أدخلي عدد المشاركين ليتم احتساب السعر تلقائياً، وسيتم نقل القيمة للخطوة التالية.'
+      ? 'أدخل عدد المشاركين ليتم احتساب السعر تلقائياً، وسيتم نقل القيمة للخطوة التالية.'
       : 'Enter participants to calculate pricing by tier. This value is carried to the next step.',
     perPersonRate: locale === 'ar' ? 'سعر الفرد' : 'Per Person Rate',
     baseAmount: locale === 'ar' ? 'المبلغ الأساسي' : 'Base Amount',
@@ -400,7 +407,7 @@ export default function CookingCompetitionBookingPage() {
         window.dispatchEvent(new CustomEvent('cart:changed'));
         setCurrentStep(4);
       } else {
-        setError(typeof result.error === 'string' ? result.error : t.submitError);
+        setError(getFriendlyError(result.error, locale));
       }
     } catch (error) {
       console.error('Error:', error);
@@ -483,7 +490,7 @@ export default function CookingCompetitionBookingPage() {
                       ? 'text-white shadow-lg'
                       : 'bg-zinc-200 text-[color:var(--text-muted)] dark:bg-zinc-800 dark:text-zinc-400'
                   }`}
-                  style={currentStep >= step ? { background: 'var(--noon-coral-gradient)' } : {}}
+                  style={currentStep >= step ? { background: 'var(--primary)' } : {}}
                 >
                   {currentStep > step ? <IoCheckmarkCircle className="h-6 w-6" /> : step}
                 </div>
@@ -627,7 +634,7 @@ export default function CookingCompetitionBookingPage() {
                                   }`}
                                   style={bookingData.gifts?.some(
                                     g => g.id === gift.id && g.scope === 'ALL_PARTICIPANTS'
-                                  ) ? { background: 'var(--noon-teal-gradient)' } : { borderColor: 'var(--noon-teal)' }}
+                                  ) ? { background: 'var(--primary)' } : { borderColor: 'var(--noon-teal)' }}
                                 >
                                   <MdGroup className="h-5 w-5" />
                                   {t.forAllParticipants}
@@ -643,7 +650,7 @@ export default function CookingCompetitionBookingPage() {
                                   }`}
                                   style={bookingData.gifts?.some(
                                     g => g.id === gift.id && g.scope === 'WINNING_TEAM'
-                                  ) ? { background: 'var(--noon-purple-gradient)' } : { borderColor: 'var(--noon-purple)' }}
+                                  ) ? { background: 'var(--primary)' } : { borderColor: 'var(--noon-purple)' }}
                                 >
                                   <IoTrophy className="h-5 w-5" />
                                   {t.forWinningTeam}
@@ -824,7 +831,7 @@ export default function CookingCompetitionBookingPage() {
         {/* Step 4: Confirmation */}
         {currentStep === 4 && (
           <div className="p-12 text-center">
-            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full" style={{ background: 'var(--noon-coral-gradient)' }}>
+            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full" style={{ background: 'var(--primary)' }}>
               <IoCheckmarkCircle className="h-14 w-14 text-white" />
             </div>
             <h2 className="mb-4 text-3xl font-bold text-[color:var(--text)] dark:text-white">
@@ -840,8 +847,8 @@ export default function CookingCompetitionBookingPage() {
             ) : null}
             <button
               onClick={() => router.push(`/${locale}/cart`)}
-              className="rounded-xl px-8 py-4 font-bold text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl"
-              style={{ background: 'var(--noon-coral-gradient)' }}
+              className="rounded-xl px-8 py-4 font-bold text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl"
+              style={{ background: 'var(--primary)' }}
             >
               {t.backToHome}
             </button>
@@ -855,39 +862,25 @@ export default function CookingCompetitionBookingPage() {
             <button
               onClick={handleBack}
               disabled={currentStep === 1 || loading}
-              className="flex items-center gap-2 rounded-xl border-2 border-coral px-6 py-3 font-bold text-coral transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+              className="flex items-center gap-2 rounded-xl border-2 border-coral px-6 py-3 font-bold text-coral transition-all hover:brightness-95 disabled:opacity-50 disabled:hover:scale-100"
             >
-              <IoClose className="h-5 w-5" />
               {t.back}
             </button>
             {currentStep < 3 ? (
               <button
                 onClick={handleNext}
-                disabled={
-                  loading ||
-                  (currentStep === 1 &&
-                    (!bookingData.selectedDate || !bookingData.selectedTime)) ||
-                  (currentStep === 2 &&
-                    (!bookingData.packageType || !isValidCompetitionParticipants(Number(bookingData.numberOfParticipants), bookingData.packageType)))
-                }
-                className="flex items-center gap-2 rounded-xl px-8 py-3 font-bold text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
-                style={{ background: 'var(--noon-coral-gradient)' }}
+                disabled={loading}
+                className="flex items-center gap-2 rounded-xl min-h-14 px-8 py-3 text-lg font-bold text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
+                style={{ background: 'var(--primary)' }}
               >
                 {t.next}
-                <IoCheckmarkCircle className="h-5 w-5" />
               </button>
             ) : (
               <button
                 onClick={handleSubmit}
-                disabled={
-                  loading ||
-                  !bookingData.fullName ||
-                  !bookingData.email ||
-                  !bookingData.phoneNumber ||
-                  !bookingData.numberOfParticipants
-                }
-                className="flex items-center gap-2 rounded-xl px-8 py-3 font-bold text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
-                style={{ background: 'var(--noon-purple-gradient)' }}
+                disabled={loading}
+                className="flex items-center gap-2 rounded-xl min-h-14 px-8 py-3 text-lg font-bold text-white shadow-lg transition-all hover:brightness-95 hover:shadow-xl disabled:opacity-50 disabled:hover:scale-100"
+                style={{ background: 'var(--primary)' }}
               >
                 {loading ? (
                   <>

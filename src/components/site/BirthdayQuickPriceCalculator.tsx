@@ -22,7 +22,7 @@ export default function BirthdayQuickPriceCalculator({
   const selectedTier = getBirthdayPartyTierById(selectedTierId) ?? BIRTHDAY_PARTY_PRICE_TIERS[0];
 
   const t = {
-    title: isArabic ? 'اختاري الباقة المناسبة' : 'Choose Your Package',
+    title: isArabic ? 'اختر الباقة المناسبة' : 'Choose Your Package',
     participants: isArabic ? 'المشاركون' : 'Participants',
     workStyle: isArabic ? 'طريقة العمل' : 'Work style',
     total: isArabic ? 'السعر الثابت' : 'Fixed price',

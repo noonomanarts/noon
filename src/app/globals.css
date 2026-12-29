@@ -432,10 +432,11 @@ body {
     border-width: 1px !important;
     border-style: solid !important;
     border-color: var(--input-border) !important;
-    background-color: var(--muted) !important;
+    background-color: var(--surface) !important;
     border-radius: 0;
-    padding: 0.6rem 0.85rem;
-    font-size: 0.875rem;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 1rem;
     color: var(--text);
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
@@ -830,6 +831,35 @@ body {
 
 .site-sharp :is(button, a, [role="button"]) {
   touch-action: manipulation;
+}
+
+/* Small print is hard for many visitors to read, so raise the smallest sizes. */
+.site-sharp main {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+}
+
+/* Easy to see and easy to tap: many visitors are not used to web forms. */
+.site-sharp :is(input[type="checkbox"], input[type="radio"]) {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.site-sharp :is(a, button, summary, [role="button"]):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.site-sharp header :is(a, button):focus-visible {
+  outline-color: currentColor;
+}
+
+/* Fields that failed validation, wherever the form marks them. */
+.site-sharp main :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #be123c !important;
 }
 
 .route-sharp * {
